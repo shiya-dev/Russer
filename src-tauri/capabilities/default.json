@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "chrome-ui",
+  "description": "Permissions for the trusted local browser chrome webview.",
+  "windows": ["main"],
+  "webviews": ["chrome"],
+  "permissions": ["core:default"]
+}
