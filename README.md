@@ -2,9 +2,7 @@
 
 RUSSER is a Rust-owned desktop browser for Windows x64 and Linux x86_64. It uses the platform web engine through Tauri/Wry rather than implementing a new HTML renderer.
 
-## Current implementation
-
-This branch contains the first functional browser MVP implementation:
+## Functional MVP implementation
 
 - Browser-owned address bar, tab strip, and navigation controls
 - Independent website webviews per tab
@@ -14,6 +12,7 @@ This branch contains the first functional browser MVP implementation:
 - Download destination handling and downloads-folder shortcut
 - Popup windows denied; unsupported top-level URL schemes rejected
 - Privileged Rust commands reject calls from website webviews
+- Fixed-height browser chrome and responsive content bounds
 
 **Build and runtime validation are still pending.** The repository does not yet claim production-grade browser security or complete feature parity between Windows WebView2 and Linux WebKitGTK.
 
@@ -24,17 +23,19 @@ This branch contains the first functional browser MVP implementation:
 - `src-tauri`: desktop runtime and Rust browser commands.
 - `ui`: trusted local browser chrome.
 
-## Linux build dependencies
+## Build
 
-Install the Tauri Linux prerequisites, including GTK/WebKitGTK development packages, then run:
+Install the Tauri platform prerequisites first.
+
+Linux requires GTK 3 and WebKitGTK 4.1 development packages, plus the usual compiler, SSL, and system tray dependencies. Then run:
 
 ```sh
 cargo test --workspace
 cargo run -p russer-desktop
 ```
 
-On Windows, install the Rust MSVC toolchain and ensure the WebView2 Runtime is available.
+Windows requires the Rust MSVC toolchain and the WebView2 Runtime.
 
-## Deliberately not shipped yet
+## Not implemented yet
 
 Private browsing, extensions, password storage, sync, content blocking, signed automatic updates, and persistent permission grants are not implemented. Do not rely on this development build for sensitive browsing until its IPC boundary, storage isolation, permission mediation, and update path have been independently reviewed.
