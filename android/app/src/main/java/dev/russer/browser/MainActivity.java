@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         if(s.contains(" ")||!s.contains("."))try{return "https://example.com/?q="+URLEncoder.encode(s,"UTF-8");}catch(Exception ignored){}
         return "https://"+s;
     }
-    private void loadAddress(String s){String u=normalize(s);if(current()!=null)current().view.loadUrl(u);}
+    private void loadAddress(String s){String u=normalize(s);if(u.isEmpty()){Toast.makeText(this,"RUSSER Search is not indexed yet. External search providers are disabled.",Toast.LENGTH_LONG).show();return;}if(current()!=null)current().view.loadUrl(u);}
     private void bookmark(){if(current()==null)return; Set<String> all=new HashSet<>(prefs.getStringSet("bookmarks",new HashSet<>()));all.add(current().url);prefs.edit().putStringSet("bookmarks",all).apply();Toast.makeText(this,"Bookmark saved",Toast.LENGTH_SHORT).show();}
     private void saveHistory(String title,String url){Set<String> h=new LinkedHashSet<>(prefs.getStringSet("history",new LinkedHashSet<>()));h.remove(url);h.add(url);while(h.size()>300)h.remove(h.iterator().next());prefs.edit().putStringSet("history",h).apply();}
     private void menu(){
