@@ -352,6 +352,15 @@ fn save_bookmark(caller: Webview<Wry>, app: AppHandle, address: String, title: S
     write_json(&path, &items)
 }
 #[tauri::command]
+fn remove_bookmark(caller: Webview<Wry>, app: AppHandle, address: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    let url = web_url(&address)?;
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("bookmarks.json");
+    let mut items: Vec<(String, String)> = read_json(&path);
+    items.retain(|(saved, _)| saved != url.as_str());
+    write_json(&path, &items)
+}
+#[tauri::command]
 fn list_bookmarks(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<(String, String)>, String> {
     ensure_chrome(&caller)?;
     Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("bookmarks.json"))).unwrap_or_default())
@@ -429,7 +438,7 @@ fn main() {
         .manage(state.clone())
         .invoke_handler(tauri::generate_handler![
             list_tabs, navigate, create_tab, switch_tab, close_tab,
-            go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks,
+            go_back, go_forward, reload_tab, stop_tab, save_bookmark, remove_bookmark, list_bookmarks,
             list_history, clear_history, open_downloads, list_downloads, clear_downloads, get_settings, save_home_page, focus_address
         ])
         .setup(move |app| {
