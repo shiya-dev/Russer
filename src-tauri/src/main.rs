@@ -7,7 +7,7 @@ use std::{
 };
 use tauri::{
     AppHandle, Emitter, Manager, State, Wry,
-    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, Webview, WebviewBuilder},
+    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionResponse, Webview, WebviewBuilder},
     window::Window,
     LogicalPosition, LogicalSize, WebviewUrl,
 };
@@ -119,6 +119,7 @@ fn tab_builder(
     WebviewBuilder::new(label, WebviewUrl::External(url))
         .on_navigation(|url| matches!(url.scheme(), "http" | "https"))
         .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_permission_request(|_, _| PermissionResponse::Deny)
         .on_page_load(move |_, payload| {
             if payload.event() == PageLoadEvent::Finished {
                 let (url, title) = if let Ok(mut browser) = page_state.lock() {
