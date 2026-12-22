@@ -72,15 +72,23 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/russer-signing"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/russer-signing/release.p12"
-          echo "Checking PKCS12 keystore and requested alias..."
-          keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/russer-signing/release.p12" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/russer-signing/entry.txt"
+          STORE="$RUNNER_TEMP/russer-signing/release.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$STORE"
+          test -s "$STORE" || { echo "::error::Decoded keystore is empty."; exit 1; }
+          echo "Decoded keystore size: $(wc -c < "$STORE") bytes"
+          echo "Checking PKCS12 keystore and configured alias..."
+          if ! keytool -list -storetype PKCS12 -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/russer-signing/entry.txt" 2> "$RUNNER_TEMP/russer-signing/keytool-error.txt"; then
+            echo "::error::Keystore validation failed. The diagnostic below does not include the supplied password."
+            cat "$RUNNER_TEMP/russer-signing/keytool-error.txt"
+            exit 1
+          fi
           if ! grep -q "PrivateKeyEntry" "$RUNNER_TEMP/russer-signing/entry.txt"; then
-            echo "::error::The configured alias is not a private-key entry. Check that ANDROID_KEY_ALIAS names the keypair, not a certificate-only entry."
+            echo "::error::The configured alias does not identify a private-key entry. Confirm ANDROID_KEY_ALIAS."
+            cat "$RUNNER_TEMP/russer-signing/entry.txt"
             exit 1
           fi
           {
-            echo "RUSSER_KEYSTORE_PATH=$RUNNER_TEMP/russer-signing/release.p12"
+            echo "RUSSER_KEYSTORE_PATH=$STORE"
             echo "RUSSER_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
             echo "RUSSER_KEY_ALIAS=$ANDROID_KEY_ALIAS"
           } >> "$GITHUB_ENV"
