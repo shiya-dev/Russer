@@ -47,6 +47,6 @@ $("settings").onclick=async()=>{const s=await invoke("get_settings");const value
 $("address").onfocus=()=>$("address").select();
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="l"){$("address").focus();e.preventDefault()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="t"){$("newtab").click();e.preventDefault()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="r"){e.preventDefault();$("reload").click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="w"){e.preventDefault();const t=active();if(t)$("tab-list").querySelector(".tab.active .close")?.click()}});
 listen("russer://loading",()=>notify("Loading…"));listen("russer://page-loaded",refresh);listen("russer://title-changed",refresh);
-listen("russer://download-finished",({payload})=>notify(payload.success?"Download complete":"Download failed"));
+listen("russer://download-finished",({payload})=>notify(payload?"Download complete":"Download failed"));
 refresh();
 </script></body></html>
