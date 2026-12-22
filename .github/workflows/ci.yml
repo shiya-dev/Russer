@@ -76,14 +76,22 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$STORE"
           test -s "$STORE" || { echo "::error::Decoded keystore is empty."; exit 1; }
           echo "Decoded keystore size: $(wc -c < "$STORE") bytes"
-          echo "Checking PKCS12 keystore and configured alias..."
-          if ! keytool -list -storetype PKCS12 -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/russer-signing/entry.txt" 2> "$RUNNER_TEMP/russer-signing/keytool-error.txt"; then
-            echo "::error::Keystore validation failed. The diagnostic below does not include the supplied password."
-            cat "$RUNNER_TEMP/russer-signing/keytool-error.txt"
+
+          echo "Step 1/2: validating PKCS12 keystore password..."
+          if ! keytool -list -storetype PKCS12 -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/russer-signing/store-check.txt" 2>&1; then
+            echo "::error::PKCS12 store validation failed. Check that ANDROID_KEYSTORE_PASSWORD matches russer-release.jks."
+            cat "$RUNNER_TEMP/russer-signing/store-check.txt"
+            exit 1
+          fi
+
+          echo "Step 2/2: validating configured key alias..."
+          if ! keytool -list -storetype PKCS12 -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/russer-signing/entry.txt" 2>&1; then
+            echo "::error::Keystore password is valid, but ANDROID_KEY_ALIAS was not found. Check the alias in russer-release.jks."
+            cat "$RUNNER_TEMP/russer-signing/entry.txt"
             exit 1
           fi
           if ! grep -q "PrivateKeyEntry" "$RUNNER_TEMP/russer-signing/entry.txt"; then
-            echo "::error::The configured alias does not identify a private-key entry. Confirm ANDROID_KEY_ALIAS."
+            echo "::error::The configured alias is not a PrivateKeyEntry. Use the alias containing the signing private key."
             cat "$RUNNER_TEMP/russer-signing/entry.txt"
             exit 1
           fi
