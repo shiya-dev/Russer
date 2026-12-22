@@ -2,6 +2,7 @@ plugins { id("com.android.application") }
 
 val signingStoreFile = System.getenv("RUSSER_KEYSTORE_PATH")
 val signingConfigured = !signingStoreFile.isNullOrBlank()
+val signingStorePassword = System.getenv("RUSSER_KEYSTORE_PASSWORD")
 
 android {
     namespace = "dev.russer.browser"
@@ -20,9 +21,10 @@ android {
             create("release") {
                 storeFile = file(signingStoreFile!!)
                 storeType = "PKCS12"
-                storePassword = System.getenv("RUSSER_KEYSTORE_PASSWORD")
+                storePassword = signingStorePassword
+                // PKCS12 stores use the store password for their private-key entry.
+                keyPassword = signingStorePassword
                 keyAlias = System.getenv("RUSSER_KEY_ALIAS")
-                keyPassword = System.getenv("RUSSER_KEY_PASSWORD")
             }
         }
     }
