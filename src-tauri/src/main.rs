@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
     process::Command,
 };
@@ -14,6 +14,7 @@ use tauri::{
 use url::Url;
 
 const CHROME_HEIGHT: f64 = 112.0;
+const EXPANDED_CHROME_HEIGHT: f64 = 392.0;
 const INITIAL_URL: &str = "https://example.com";
 
 #[derive(Clone, Serialize)]
@@ -53,6 +54,7 @@ struct BrowserState {
 }
 
 type SharedState = Arc<Mutex<BrowserState>>;
+type ChromeLayoutState = Arc<AtomicBool>;
 
 fn ensure_chrome(webview: &Webview<Wry>) -> Result<(), String> {
     if webview.label() == "chrome" { Ok(()) } else { Err("Browser controls are available only to RUSSER chrome.".into()) }
@@ -204,18 +206,45 @@ fn tab_builder(
         })
 }
 
-fn content_bounds(window: &Window) -> (LogicalPosition<f64>, LogicalSize<f64>) {
+fn content_bounds(window: &Window, expanded: bool) -> (LogicalPosition<f64>, LogicalSize<f64>) {
     let scale = window.scale_factor().unwrap_or(1.0);
     let size = window.inner_size().unwrap_or_default();
     let width = size.width as f64 / scale;
     let height = size.height as f64 / scale;
-    (LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(width, (height - CHROME_HEIGHT).max(100.0)))
+    let chrome_height = if expanded { EXPANDED_CHROME_HEIGHT } else { CHROME_HEIGHT };
+    (LogicalPosition::new(0.0, chrome_height), LogicalSize::new(width, (height - chrome_height).max(100.0)))
+}
+
+fn apply_window_layout(window: &Window, expanded: bool) {
+    if let (Ok(size), Ok(scale)) = (window.inner_size(), window.scale_factor()) {
+        let width = size.width as f64 / scale;
+        let height = size.height as f64 / scale;
+        let chrome_height = if expanded { EXPANDED_CHROME_HEIGHT } else { CHROME_HEIGHT };
+        for view in window.webviews() {
+            if view.label() == "chrome" {
+                let _ = view.set_position(LogicalPosition::new(0.0, 0.0));
+                let _ = view.set_size(LogicalSize::new(width, chrome_height));
+            } else {
+                let _ = view.set_position(LogicalPosition::new(0.0, chrome_height));
+                let _ = view.set_size(LogicalSize::new(width, (height - chrome_height).max(100.0)));
+            }
+        }
+    }
 }
 
 #[tauri::command]
 fn list_tabs(webview: Webview<Wry>, state: State<'_, SharedState>) -> Result<Vec<TabInfo>, String> {
     ensure_chrome(&webview)?;
     Ok(state.lock().map(|s| s.tabs.clone()).unwrap_or_default())
+}
+
+#[tauri::command]
+fn set_chrome_panel(caller: Webview<Wry>, app: AppHandle, layout: State<'_, ChromeLayoutState>, expanded: bool) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    layout.store(expanded, Ordering::SeqCst);
+    let window = app.get_webview_window("main").ok_or("Browser window is unavailable.")?;
+    apply_window_layout(&window, expanded);
+    Ok(())
 }
 
 #[tauri::command]
@@ -249,6 +278,7 @@ async fn create_tab(
     window: Window,
     app: AppHandle,
     state: State<'_, SharedState>,
+    layout: State<'_, ChromeLayoutState>,
     address: Option<String>,
 ) -> Result<Vec<TabInfo>, String> {
     ensure_chrome(&caller)?;
@@ -266,7 +296,7 @@ async fn create_tab(
     let downloads = app.path().download_dir().unwrap_or_else(|_| data_dir.join("downloads"));
     std::fs::create_dir_all(&downloads).map_err(|e| e.to_string())?;
     let builder = tab_builder(label, url.clone(), state.inner().clone(), app.clone(), downloads, data_dir);
-    let (position, size) = content_bounds(&window);
+    let (position, size) = content_bounds(&window, layout.load(Ordering::SeqCst));
     window.add_child(builder, position, size).map_err(|e| e.to_string())?;
 
     let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
@@ -470,10 +500,13 @@ fn main() {
         tabs: vec![TabInfo { id: "1".into(), title: "Example".into(), url: INITIAL_URL.into(), active: true }],
     }));
 
+    let chrome_layout: ChromeLayoutState = Arc::new(AtomicBool::new(false));
+
     tauri::Builder::default()
         .manage(state.clone())
+        .manage(chrome_layout.clone())
         .invoke_handler(tauri::generate_handler![
-            list_tabs, navigate, create_tab, switch_tab, close_tab,
+            list_tabs, set_chrome_panel, navigate, create_tab, switch_tab, close_tab,
             go_back, go_forward, reload_tab, stop_tab, save_bookmark, remove_bookmark, list_bookmarks,
             list_history, clear_history, open_downloads, list_downloads, clear_downloads, get_settings, save_home_page, focus_address, focus_find, find_in_page, clear_find
         ])
@@ -497,21 +530,10 @@ fn main() {
             window.add_child(builder, LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(1280.0, 708.0))?;
 
             let resize_window = window.clone();
+            let resize_layout = chrome_layout.clone();
             window.on_window_event(move |event| {
                 if matches!(event, tauri::WindowEvent::Resized(_)) {
-                    if let (Ok(size), Ok(scale)) = (resize_window.inner_size(), resize_window.scale_factor()) {
-                        let width = size.width as f64 / scale;
-                        let height = size.height as f64 / scale;
-                        for view in resize_window.webviews() {
-                            if view.label() == "chrome" {
-                                let _ = view.set_position(LogicalPosition::new(0.0, 0.0));
-                                let _ = view.set_size(LogicalSize::new(width, CHROME_HEIGHT));
-                            } else {
-                                let _ = view.set_position(LogicalPosition::new(0.0, CHROME_HEIGHT));
-                                let _ = view.set_size(LogicalSize::new(width, (height - CHROME_HEIGHT).max(100.0)));
-                            }
-                        }
-                    }
+                    apply_window_layout(&resize_window, resize_layout.load(Ordering::SeqCst));
                 }
             });
             Ok(())
