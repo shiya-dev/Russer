@@ -4,7 +4,7 @@ on:
     branches: ["main", "feature/**"]
   pull_request:
 jobs:
-  test:
+  test-and-build:
     strategy:
       fail-fast: false
       matrix:
@@ -22,5 +22,19 @@ jobs:
         run: cargo fmt --all
       - name: Test workspace
         run: cargo test --workspace
-      - name: Check workspace
-        run: cargo check --workspace
+      - name: Build desktop browser
+        run: cargo build --release -p russer-desktop
+      - name: Upload Windows executable
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: russer-windows-x64
+          path: target/release/russer-desktop.exe
+          if-no-files-found: error
+      - name: Upload Linux executable
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: russer-linux-x64
+          path: target/release/russer-desktop
+          if-no-files-found: error
