@@ -1,34 +1,40 @@
 # RUSSER
 
-RUSSER is a Rust-owned desktop browser shell for Windows x64 and Linux x86_64. It delegates HTML, CSS, JavaScript, and web-platform implementation to a maintained embedded engine; it is not a new rendering engine.
+RUSSER is a Rust-owned desktop browser for Windows x64 and Linux x86_64. It uses the platform web engine through Tauri/Wry rather than implementing a new HTML renderer.
 
-> Status: Phase 0 decisions and Phase 1 prototype scaffold. This repository does not yet contain a working browser or validated security controls.
+## Current implementation
 
-## Project status
+This branch contains the first functional browser MVP implementation:
 
-- [x] Product boundary and initial platform targets recorded
-- [x] Phase 0 decision register started
-- [x] Phase 1 crate boundaries scaffolded
-- [ ] Select and validate engine integration on both platforms
-- [ ] Implement desktop window and trusted browser chrome
-- [ ] Implement typed engine adapter and per-tab navigation state
-- [ ] Add automated UI, navigation, crash, and accessibility tests
+- Browser-owned address bar, tab strip, and navigation controls
+- Independent website webviews per tab
+- HTTP/HTTPS navigation and DuckDuckGo search for text queries
+- Back, forward, reload, and stop
+- Persistent bookmarks and recent browsing history
+- Download destination handling and downloads-folder shortcut
+- Popup windows denied; unsupported top-level URL schemes rejected
+- Privileged Rust commands reject calls from website webviews
 
-## Workspace
+**Build and runtime validation are still pending.** The repository does not yet claim production-grade browser security or complete feature parity between Windows WebView2 and Linux WebKitGTK.
 
-- `russer-core`: platform-independent IDs, navigation states, and typed commands/events.
-- `russer-engine`: narrow engine adapter contract; no raw engine objects escape this crate.
-- `russer-shell`: desktop application entry point and browser-owned UI orchestration.
+## Architecture
 
-## Build
+- `russer-core`: platform-independent navigation types.
+- `russer-engine`: narrow engine adapter contract.
+- `src-tauri`: desktop runtime and Rust browser commands.
+- `ui`: trusted local browser chrome.
 
-The initial workspace is intentionally a compileable Rust skeleton. The selected webview backend will be added only after the platform/engine decision record is approved.
+## Linux build dependencies
+
+Install the Tauri Linux prerequisites, including GTK/WebKitGTK development packages, then run:
 
 ```sh
 cargo test --workspace
-cargo check --workspace
+cargo run -p russer-desktop
 ```
 
-## Scope discipline
+On Windows, install the Rust MSVC toolchain and ensure the WebView2 Runtime is available.
 
-Phase 1 excludes persistence, cookies/history restore, private-mode claims, extensions, content filtering, autofill, telemetry, account services, and production security claims. Do not represent any excluded capability as implemented.
+## Deliberately not shipped yet
+
+Private browsing, extensions, password storage, sync, content blocking, signed automatic updates, and persistent permission grants are not implemented. Do not rely on this development build for sensitive browsing until its IPC boundary, storage isolation, permission mediation, and update path have been independently reviewed.
