@@ -111,6 +111,7 @@ fn tab_builder(
     let page_state = state.clone();
     let page_app = app.clone();
     let history_path = data_dir.join("history.json");
+    let title_history_path = history_path.clone();
     let title_state = state;
     let title_app = app.clone();
     let download_app = app;
@@ -138,9 +139,17 @@ fn tab_builder(
             }
         })
         .on_document_title_changed(move |_, title| {
-            if let Ok(mut browser) = title_state.lock() {
-                if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == title_id) {
+            let current_url = if let Ok(mut browser) = title_state.lock() {
+                browser.tabs.iter_mut().find(|tab| tab.id == title_id).map(|tab| {
                     tab.title = title.clone();
+                    tab.url.clone()
+                })
+            } else { None };
+            if let Some(url) = current_url {
+                let mut history: Vec<HistoryEntry> = read_json(&title_history_path);
+                if let Some(entry) = history.iter_mut().find(|entry| entry.url == url) {
+                    entry.title = title.clone();
+                    let _ = write_json(&title_history_path, &history);
                 }
             }
             let _ = title_app.emit("russer://title-changed", ());
