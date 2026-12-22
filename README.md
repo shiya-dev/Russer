@@ -1,6 +1,6 @@
 # RUSSER
 
-RUSSER is a Rust-owned desktop browser for Windows x64 and Linux x86_64. It uses the platform web engine through Tauri/Wry rather than implementing a new HTML renderer.
+RUSSER is a Rust-owned browser targeting Windows x64 and Linux x86_64, with an Android edition planned for ARM64 and ARM32. It uses platform web engines through Tauri/Wry rather than implementing a new HTML renderer. The Android runtime is a separate implementation because its activity and WebView lifecycle differs from the desktop multi-webview layout. See [Android architecture](docs/ANDROID-ARCHITECTURE.md).
 
 ## Functional browser MVP
 
