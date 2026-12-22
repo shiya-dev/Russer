@@ -11,7 +11,7 @@
 - [x] Persistent homepage setting and Home control
 - [x] Download destination handling, completion notification, and downloads-folder shortcut
 - [x] Privileged Rust commands restricted to the trusted chrome webview
-- [x] Popup windows denied and unsupported top-level URL schemes rejected
+- [x] Popup windows and site permission requests denied by default; unsupported top-level URL schemes rejected
 - [x] Fixed-height chrome and responsive content bounds
 - [ ] Compile and runtime validation on Windows and Linux
 - [ ] Page-focused keyboard shortcuts, popup-to-tab handling, and full download manager
