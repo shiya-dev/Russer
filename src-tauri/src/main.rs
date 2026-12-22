@@ -70,6 +70,7 @@ fn tab_builder(
     let title_app = app;
 
     WebviewBuilder::new(label, WebviewUrl::External(url))
+        .auto_resize()
         .on_navigation(|url| matches!(url.scheme(), "http" | "https"))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_page_load(move |_, payload| {
@@ -279,7 +280,7 @@ fn main() {
             let window = Window::builder(app, "main")
                 .title("RUSSER").inner_size(1280.0, 820.0).min_inner_size(800.0, 560.0).build()?;
             window.add_child(
-                WebviewBuilder::new("chrome", WebviewUrl::App("index.html".into())),
+                WebviewBuilder::new("chrome", WebviewUrl::App("index.html".into())).auto_resize(),
                 LogicalPosition::new(0.0, 0.0),
                 LogicalSize::new(1280.0, CHROME_HEIGHT),
             )?;
