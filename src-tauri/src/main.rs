@@ -25,6 +25,14 @@ struct TabInfo {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
+struct DownloadEntry {
+    url: String,
+    path: Option<String>,
+    success: bool,
+    finished_at: u64,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 struct HistoryEntry {
     title: String,
     url: String,
@@ -102,6 +110,7 @@ fn tab_builder(
     let page_state = state.clone();
     let page_app = app.clone();
     let history_path = data_dir.join("history.json");
+    let download_history_path = data_dir.join("downloads.json");
     let title_history_path = history_path.clone();
     let title_state = state;
     let title_app = app.clone();
@@ -175,7 +184,16 @@ fn tab_builder(
                     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
                     *destination = downloads.join(format!("{stamp}-{safe_name}"));
                 }
-                DownloadEvent::Finished { success, .. } => {
+                DownloadEvent::Finished { url, path, success } => {
+                    let mut entries: Vec<DownloadEntry> = read_json(&download_history_path);
+                    entries.insert(0, DownloadEntry {
+                        url: url.to_string(),
+                        path: path.as_ref().map(|p| p.display().to_string()),
+                        success,
+                        finished_at: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
+                    });
+                    entries.truncate(200);
+                    let _ = write_json(&download_history_path, &entries);
                     let _ = download_app.emit("russer://download-finished", success);
                 }
                 _ => {}
@@ -363,6 +381,17 @@ fn clear_history(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
     write_json(&path, &Vec::<HistoryEntry>::new())
 }
 #[tauri::command]
+fn list_downloads(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<DownloadEntry>, String> {
+    ensure_chrome(&caller)?;
+    Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("downloads.json"))).unwrap_or_default())
+}
+#[tauri::command]
+fn clear_downloads(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("downloads.json");
+    write_json(&path, &Vec::<DownloadEntry>::new())
+}
+#[tauri::command]
 fn open_downloads(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
     ensure_chrome(&caller)?;
     let path = app.path().download_dir().map_err(|e| e.to_string())?;
@@ -400,7 +429,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             list_tabs, navigate, create_tab, switch_tab, close_tab,
             go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks,
-            list_history, clear_history, open_downloads, get_settings, save_home_page, focus_address
+            list_history, clear_history, open_downloads, list_downloads, clear_downloads, get_settings, save_home_page, focus_address
         ])
         .setup(move |app| {
             let window = Window::builder(app, "main")
