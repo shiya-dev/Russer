@@ -69,6 +69,7 @@ fn web_url(input: &str) -> Result<Url, String> {
         return Ok(search);
     }
     let candidate = if input.contains("://") { input.to_owned() } else { format!("https://{input}") };
+    russer_core::validate_web_url(&candidate).map_err(str::to_owned)?;
     let url = Url::parse(&candidate).map_err(|_| "That address is not valid.".to_string())?;
     match url.scheme() {
         "http" | "https" if url.host_str().is_some() => Ok(url),
