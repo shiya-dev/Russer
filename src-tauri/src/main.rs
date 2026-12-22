@@ -69,6 +69,26 @@ fn web_url(input: &str) -> Result<Url, String> {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_web_urls_and_searches_plain_text() {
+        assert_eq!(web_url("https://example.com").unwrap().as_str(), "https://example.com/");
+        let search = web_url("rust browser").unwrap();
+        assert_eq!(search.host_str(), Some("duckduckgo.com"));
+        assert_eq!(search.query_pairs().find(|(key, _)| key == "q").unwrap().1, "rust browser");
+    }
+
+    #[test]
+    fn rejects_unsupported_schemes() {
+        assert!(web_url("javascript:alert(1)").is_err());
+        assert!(web_url("file:///etc/passwd").is_err());
+        assert!(web_url("  ").is_err());
+    }
+}
+
 fn tab_builder(
     label: String,
     url: Url,
@@ -137,7 +157,7 @@ fn tab_builder(
                     let _ = download_app.emit("russer://download-finished", DownloadInfo {
                         url: url.to_string(),
                         path: path.display().to_string(),
-                        success: *success,
+                        success,
                     });
                 }
                 _ => {}
