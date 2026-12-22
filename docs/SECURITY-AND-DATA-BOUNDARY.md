@@ -7,6 +7,7 @@
 - Every privileged Rust command checks the invoking webview label and rejects calls unless the caller is `chrome`.
 - Website top-level navigation accepts HTTP and HTTPS only.
 - Popup/new-window requests are denied rather than opening uncontrolled windows.
+- Site permission requests are denied until a browser-owned permission prompt and revocation flow exist.
 - The address bar and tab UI remain outside website document control.
 - Bookmarks, history, and homepage settings are stored in the application's data directory.
 - Downloads are directed to the user's download directory and use sanitized filename components.
