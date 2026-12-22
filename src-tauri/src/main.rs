@@ -120,9 +120,14 @@ fn tab_builder(
     WebviewBuilder::new(label, WebviewUrl::External(url))
         .initialization_script(r#"
             document.addEventListener('keydown', event => {
-                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
+                if (!(event.ctrlKey || event.metaKey)) return;
+                const key = event.key.toLowerCase();
+                if (key === 'l') {
                     event.preventDefault();
                     window.__TAURI__.core.invoke('focus_address').catch(() => {});
+                } else if (key === 'f') {
+                    event.preventDefault();
+                    window.__TAURI__.core.invoke('focus_find').catch(() => {});
                 }
             }, true);
         "#)
@@ -343,6 +348,41 @@ async fn stop_tab(caller: Webview<Wry>, app: AppHandle, tab_id: String) -> Resul
 }
 
 #[tauri::command]
+fn focus_find(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
+    if !caller.label().starts_with("tab-") {
+        return Err("Find is available from a website tab.".into());
+    }
+    app.get_webview("chrome")
+        .ok_or("Browser toolbar is unavailable.")?
+        .eval("window.russerFindInPage && window.russerFindInPage(false)")
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn find_in_page(caller: Webview<Wry>, app: AppHandle, tab_id: String, query: String, backwards: bool) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    let query = query.trim();
+    if query.is_empty() || query.chars().count() > 500 {
+        return Err("Enter a search term of 1–500 characters.".into());
+    }
+    let encoded = serde_json::to_string(query).map_err(|e| e.to_string())?;
+    let script = format!("window.find({encoded}, false, {backwards}, true, false, true, false);");
+    app.get_webview(&format!("tab-{tab_id}"))
+        .ok_or("Tab no longer exists.")?
+        .eval(&script)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn clear_find(caller: Webview<Wry>, app: AppHandle, tab_id: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    app.get_webview(&format!("tab-{tab_id}"))
+        .ok_or("Tab no longer exists.")?
+        .eval("window.getSelection()?.removeAllRanges();")
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn save_bookmark(caller: Webview<Wry>, app: AppHandle, address: String, title: String) -> Result<(), String> {
     ensure_chrome(&caller)?;
     let url = web_url(&address)?;
@@ -439,7 +479,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             list_tabs, navigate, create_tab, switch_tab, close_tab,
             go_back, go_forward, reload_tab, stop_tab, save_bookmark, remove_bookmark, list_bookmarks,
-            list_history, clear_history, open_downloads, list_downloads, clear_downloads, get_settings, save_home_page, focus_address
+            list_history, clear_history, open_downloads, list_downloads, clear_downloads, get_settings, save_home_page, focus_address, focus_find, find_in_page, clear_find
         ])
         .setup(move |app| {
             let window = Window::builder(app, "main")
