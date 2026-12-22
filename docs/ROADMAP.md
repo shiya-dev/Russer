@@ -14,8 +14,11 @@
 - [x] Download destination handling, completion notification, local download history, and downloads-folder shortcut
 - [x] Privileged Rust commands restricted to the trusted chrome webview
 - [x] Popup windows and site permission requests denied by default; unsupported top-level URL schemes rejected
-- [x] Fixed-height chrome and responsive content bounds
+- [x] Resizable chrome region with responsive content bounds and expandable panel layout
 - [x] Ctrl+L focuses and selects the address bar from a website tab
+- [x] Expandable bookmark, history, download, settings, and Find panels inside the browser chrome
+- [x] Non-blocking manager controls with empty states, open/remove actions, clear-history/download-list actions, and homepage editing
+- [x] Keyboard focus and Escape handling for browser panels; no blocking JavaScript prompts in desktop chrome
 - [ ] Compile and runtime validation on Windows and Linux
 - [x] Page-focused Ctrl+L and Ctrl+F shortcuts; toolbar shortcuts for tabs, bookmarks, history, downloads, reload, and close
 - [ ] Popup-to-tab handling and full download manager
