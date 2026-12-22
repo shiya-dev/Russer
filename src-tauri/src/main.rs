@@ -117,6 +117,14 @@ fn tab_builder(
     let download_app = app;
 
     WebviewBuilder::new(label, WebviewUrl::External(url))
+        .initialization_script(r#"
+            document.addEventListener('keydown', event => {
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
+                    event.preventDefault();
+                    window.__TAURI__.core.invoke('focus_address').catch(() => {});
+                }
+            }, true);
+        "#)
         .on_navigation(|url| matches!(url.scheme(), "http" | "https"))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)
@@ -201,6 +209,17 @@ fn content_bounds(window: &Window) -> (LogicalPosition<f64>, LogicalSize<f64>) {
 fn list_tabs(webview: Webview<Wry>, state: State<'_, SharedState>) -> Result<Vec<TabInfo>, String> {
     ensure_chrome(&webview)?;
     Ok(state.lock().map(|s| s.tabs.clone()).unwrap_or_default())
+}
+
+#[tauri::command]
+fn focus_address(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
+    if !caller.label().starts_with("tab-") {
+        return Err("This shortcut is available only from a website tab.".into());
+    }
+    app.get_webview("chrome")
+        .ok_or("Browser toolbar is unavailable.")?
+        .eval("document.getElementById('address').focus();document.getElementById('address').select()")
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -396,7 +415,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             list_tabs, navigate, create_tab, switch_tab, close_tab,
             go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks,
-            list_history, clear_history, open_downloads, get_settings, save_home_page
+            list_history, clear_history, open_downloads, get_settings, save_home_page, focus_address
         ])
         .setup(move |app| {
             let window = Window::builder(app, "main")
