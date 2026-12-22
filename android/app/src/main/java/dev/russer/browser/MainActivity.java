@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
     private static class Tab {
         WebView view;
         String title = "New tab";
-        String url = "https://duckduckgo.com/";
+        String url = "https://example.com/";
         Tab(WebView v) { view = v; }
     }
 
@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(20,24,32));
         prefs = getSharedPreferences("russer", MODE_PRIVATE);
         buildUi();
-        addTab(prefs.getString("home", "https://duckduckgo.com/"));
+        addTab(prefs.getString("home", "https://example.com/"));
     }
 
     private void buildUi() {
@@ -103,13 +103,13 @@ public class MainActivity extends Activity {
     private void renderTabs(){
         tabBar.removeAllViews();
         for(int i=0;i<tabs.size();i++){ final int at=i; Button b=new Button(this); String t=tabs.get(i).title; b.setText((i==active?"● ":"")+t.substring(0,Math.min(9,t.length()))+" ×"); b.setTextSize(11); b.setTextColor(Color.WHITE); b.setPadding(4,0,4,0); b.setBackgroundColor(i==active?Color.rgb(55,66,82):Color.TRANSPARENT); b.setOnClickListener(v->{if(at<tabs.size()){active=at;showActive();renderTabs();}}); b.setOnLongClickListener(v->{closeTab(at);return true;}); tabBar.addView(b,new LinearLayout.LayoutParams(0,dp(38),1));}
-        Button plus=new Button(this); plus.setText("+"); plus.setTextColor(Color.WHITE); plus.setOnClickListener(v->addTab(prefs.getString("home","https://duckduckgo.com/"))); tabBar.addView(plus,new LinearLayout.LayoutParams(dp(42),dp(38)));
+        Button plus=new Button(this); plus.setText("+"); plus.setTextColor(Color.WHITE); plus.setOnClickListener(v->addTab(prefs.getString("home","https://example.com/"))); tabBar.addView(plus,new LinearLayout.LayoutParams(dp(42),dp(38)));
     }
-    private void closeTab(int i){if(tabs.size()==1){current().view.loadUrl("https://duckduckgo.com/");return;} WebView w=tabs.remove(i).view; pageHost.removeView(w);w.destroy(); if(active>=tabs.size())active=tabs.size()-1; else if(i<active)active--;showActive();renderTabs();}
+    private void closeTab(int i){if(tabs.size()==1){current().view.loadUrl("https://example.com/");return;} WebView w=tabs.remove(i).view; pageHost.removeView(w);w.destroy(); if(active>=tabs.size())active=tabs.size()-1; else if(i<active)active--;showActive();renderTabs();}
     private String normalize(String s){
-        s=s.trim(); if(s.isEmpty())return "https://duckduckgo.com/";
+        s=s.trim(); if(s.isEmpty())return "https://example.com/";
         if(s.matches("(?i)^https?://.*"))return s;
-        if(s.contains(" ")||!s.contains("."))try{return "https://duckduckgo.com/?q="+URLEncoder.encode(s,"UTF-8");}catch(Exception ignored){}
+        if(s.contains(" ")||!s.contains("."))try{return "https://example.com/?q="+URLEncoder.encode(s,"UTF-8");}catch(Exception ignored){}
         return "https://"+s;
     }
     private void loadAddress(String s){String u=normalize(s);if(current()!=null)current().view.loadUrl(u);}
@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
     private void menu(){
         String[] items={"New tab","Bookmarks","History","Set current page as homepage","Open downloads"};
         new AlertDialog.Builder(this).setTitle("RUSSER").setItems(items,(d,n)->{
-            if(n==0)addTab(prefs.getString("home","https://duckduckgo.com/"));
+            if(n==0)addTab(prefs.getString("home","https://example.com/"));
             if(n==1||n==2){Set<String> s=prefs.getStringSet(n==1?"bookmarks":"history",new HashSet<>());String[] a=s.toArray(new String[0]);new AlertDialog.Builder(this).setTitle(items[n]).setItems(a,(x,k)->addTab(a[k])).setNegativeButton("Close",null).show();}
             if(n==3&&current()!=null){prefs.edit().putString("home",current().url).apply();Toast.makeText(this,"Homepage saved",Toast.LENGTH_SHORT).show();}
             if(n==4){Intent i=new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);try{startActivity(i);}catch(Exception ignored){}}
