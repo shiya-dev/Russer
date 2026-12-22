@@ -22,9 +22,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #83b9ff;outline-offse
 <body>
 <div id="tabs"><div id="tab-list"></div><button id="newtab" title="New tab">+</button></div>
 <div id="toolbar">
-<button class="nav" id="back" title="Back">‹</button><button class="nav" id="forward" title="Forward">›</button><button class="nav" id="reload" title="Reload">↻</button>
+<button class="nav" id="back" title="Back">‹</button><button class="nav" id="forward" title="Forward">›</button><button class="nav" id="reload" title="Reload">↻</button><button class="nav" id="stop" title="Stop">■</button>
 <div id="address-wrap"><span id="lock">●</span><input id="address" autocomplete="off" spellcheck="false" placeholder="Search or enter website address"><span id="message"></span></div>
-<button id="go">Go</button><button class="nav" id="bookmark" title="Bookmark">☆</button><button class="nav" id="bookmarks" title="Bookmarks">▤</button>
+<button id="go">Go</button><button class="nav" id="bookmark" title="Bookmark">☆</button><button class="nav" id="bookmarks" title="Bookmarks">▤</button><button class="nav" id="history" title="History">◷</button><button class="nav" id="downloads" title="Downloads">↓</button>
 </div>
 <script>
 const invoke=window.__TAURI__.core.invoke,listen=window.__TAURI__.event.listen;
@@ -38,7 +38,7 @@ async function refresh(){tabs=await invoke("list_tabs");activeId=tabs.find(t=>t.
 async function navigate(){const t=active();if(!t)return;try{await invoke("navigate",{tabId:t.id,address:$("address").value});notify("Loading…")}catch(e){notify(String(e))}}
 $("go").onclick=navigate;$("address").onkeydown=e=>{if(e.key==="Enter")navigate()};
 $("newtab").onclick=async()=>{try{tabs=await invoke("create_tab",{address:"https://example.com"});activeId=tabs.find(t=>t.active).id;render();sync();$("address").focus()}catch(e){notify(String(e))}};
-$("back").onclick=()=>active()&&invoke("go_back",{tabId:activeId});$("forward").onclick=()=>active()&&invoke("go_forward",{tabId:activeId});$("reload").onclick=()=>active()&&invoke("reload_tab",{tabId:activeId});
+$("back").onclick=()=>active()&&invoke("go_back",{tabId:activeId});$("forward").onclick=()=>active()&&invoke("go_forward",{tabId:activeId});$("reload").onclick=()=>active()&&invoke("reload_tab",{tabId:activeId});$("stop").onclick=()=>active()&&invoke("stop_tab",{tabId:activeId});
 $("bookmark").onclick=async()=>{const t=active();if(t)try{await invoke("save_bookmark",{address:t.url,title:t.title});notify("Bookmark saved")}catch(e){notify(String(e))}};
 $("bookmarks").onclick=async()=>{const a=await invoke("list_bookmarks");if(!a.length){notify("No bookmarks yet");return}const n=Number(prompt("Bookmarks:\n"+a.map((x,i)=>(i+1)+". "+x[1]+" — "+x[0]).join("\n")+"\n\nEnter a number:"))-1;if(Number.isInteger(n)&&a[n]){$("address").value=a[n][0];navigate()}};
 $("address").onfocus=()=>$("address").select();
