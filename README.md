@@ -9,7 +9,7 @@ RUSSER is a Rust-owned desktop browser for Windows x64 and Linux x86_64. It uses
 - HTTP/HTTPS navigation and DuckDuckGo search for text queries
 - Back, forward, reload, and stop
 - Persistent bookmarks, browsing history, and homepage setting
-- Download destination handling, completion feedback, and downloads-folder shortcut
+- Download destination handling, completion feedback, recent-download list, and downloads-folder shortcut
 - Popup windows denied; unsupported top-level URL schemes rejected
 - Privileged Rust commands reject calls from website webviews
 - Fixed-height chrome with responsive content bounds
