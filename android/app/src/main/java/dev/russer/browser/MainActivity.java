@@ -2,6 +2,7 @@ package dev.russer.browser;
 
 import android.app.*;
 import android.os.*;
+import android.net.Uri;
 import android.graphics.Color;
 import android.view.*;
 import android.view.inputmethod.EditorInfo;
