@@ -44,7 +44,7 @@ struct BrowserSettings {
     home_page: String,
 }
 impl Default for BrowserSettings {
-    fn default() -> Self { Self { home_page: "https://duckduckgo.com/".into() } }
+    fn default() -> Self { Self { home_page: "https://example.com/".into() } }
 }
 
 struct BrowserState {
@@ -64,9 +64,7 @@ fn web_url(input: &str) -> Result<Url, String> {
         return Err("Enter a web address.".into());
     }
     if input.chars().any(char::is_whitespace) {
-        let mut search = Url::parse("https://duckduckgo.com/").map_err(|e| e.to_string())?;
-        search.query_pairs_mut().append_pair("q", input);
-        return Ok(search);
+        return Err("RUSSER Search is not indexed yet. The external search-provider fallback has been removed.".into());
     }
     let candidate = if input.contains("://") { input.to_owned() } else { format!("https://{input}") };
     russer_core::validate_web_url(&candidate).map_err(str::to_owned)?;
@@ -84,9 +82,7 @@ mod tests {
     #[test]
     fn accepts_web_urls_and_searches_plain_text() {
         assert_eq!(web_url("https://example.com").unwrap().as_str(), "https://example.com/");
-        let search = web_url("rust browser").unwrap();
-        assert_eq!(search.host_str(), Some("duckduckgo.com"));
-        assert_eq!(search.query_pairs().find(|(key, _)| key == "q").unwrap().1, "rust browser");
+        assert!(web_url("rust browser").is_err());
     }
 
     #[test]
