@@ -12,6 +12,7 @@ tauri = { version = "2.13.1", features = ["unstable"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2"
+russer-core = { path = "../crates/russer-core" }
 
 [lints]
 workspace = true
