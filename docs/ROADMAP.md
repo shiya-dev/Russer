@@ -22,9 +22,11 @@
 - [ ] Navigation error pages, renderer crash recovery, and accessibility tests
 - [ ] Independent review of IPC, permission mediation, and storage behavior
 
-## Android edition — planned
-- [ ] Android-specific browser runtime and mobile-first UI
-- [ ] Build separate APKs for ARM64 (`arm64-v8a`) and ARM32 (`armeabi-v7a`)
+## Android edition
+- [x] Android-specific browser runtime and mobile-first UI using the native WebView
+- [x] Release configuration for ARM64 (`arm64-v8a`) and ARM32 (`armeabi-v7a`) APKs, plus a universal APK
+- [x] CI release signing and APK signature verification (verified in a previous successful run)
+- [x] Removed the Android DuckDuckGo fallback; search text waits for RUSSER Search integration
 - [ ] Android install, launch, navigation, tab, persistence, and lifecycle tests on both ABIs
 
 ## RUSSER Search (native Rust)
