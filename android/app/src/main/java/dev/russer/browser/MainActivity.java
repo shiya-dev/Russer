@@ -65,8 +65,28 @@ public class MainActivity extends Activity {
     private Tab current(){return active>=0 && active<tabs.size()?tabs.get(active):null;}
     private void addTab(String url){
         WebView web=new WebView(this);
-        web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setSupportMultipleWindows(false); web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setSupportMultipleWindows(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setGeolocationEnabled(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            settings.setSafeBrowsingEnabled(true);
+        }
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                request.deny();
+            }
+            @Override public boolean onCreateWindow(WebView view, boolean dialog, boolean userGesture, android.os.Message resultMsg) {
+                return false;
+            }
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){return !("http".equals(req.getUrl().getScheme())||"https".equals(req.getUrl().getScheme()));}
             @Override public void onPageFinished(WebView v,String u){int i=indexOf(v); if(i>=0){tabs.get(i).url=u; String t=v.getTitle(); if(t!=null)tabs.get(i).title=t; if(i==active)address.setText(u); renderTabs(); saveHistory(t,u);}}
