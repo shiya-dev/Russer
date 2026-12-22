@@ -2,19 +2,19 @@
 
 RUSSER is a Rust-owned desktop browser for Windows x64 and Linux x86_64. It uses the platform web engine through Tauri/Wry rather than implementing a new HTML renderer.
 
-## Functional MVP implementation
+## Functional browser MVP
 
 - Browser-owned address bar, tab strip, and navigation controls
 - Independent website webviews per tab
 - HTTP/HTTPS navigation and DuckDuckGo search for text queries
 - Back, forward, reload, and stop
-- Persistent bookmarks and recent browsing history
-- Download destination handling and downloads-folder shortcut
+- Persistent bookmarks, browsing history, and homepage setting
+- Download destination handling, completion feedback, and downloads-folder shortcut
 - Popup windows denied; unsupported top-level URL schemes rejected
 - Privileged Rust commands reject calls from website webviews
-- Fixed-height browser chrome and responsive content bounds
+- Fixed-height chrome with responsive content bounds
 
-**Build and runtime validation are still pending.** The repository does not yet claim production-grade browser security or complete feature parity between Windows WebView2 and Linux WebKitGTK.
+**Compilation and runtime validation are still pending.** The repository does not yet claim production-grade browser security or complete feature parity between Windows WebView2 and Linux WebKitGTK.
 
 ## Architecture
 
@@ -38,4 +38,4 @@ Windows requires the Rust MSVC toolchain and the WebView2 Runtime.
 
 ## Not implemented yet
 
-Private browsing, extensions, password storage, sync, content blocking, signed automatic updates, and persistent permission grants are not implemented. Do not rely on this development build for sensitive browsing until its IPC boundary, storage isolation, permission mediation, and update path have been independently reviewed.
+Private browsing, isolated profiles, extensions, password storage, sync, content blocking, signed automatic updates, and browser-owned site permission prompts are not implemented. Do not rely on this development build for sensitive browsing until its IPC boundary, storage isolation, permission mediation, and update path have been independently reviewed.
