@@ -1,32 +1,32 @@
 # RUSSER roadmap
 
-## Functional browser MVP — active
+## Functional browser MVP — active implementation
 - [x] Rust workspace and typed navigation contract
 - [x] Tauri 2 / Wry desktop runtime for Windows and Linux
-- [x] Local browser chrome separated from website webviews
+- [x] Local browser chrome separated from per-tab website webviews
 - [x] HTTP/HTTPS address navigation and DuckDuckGo text search
 - [x] Multi-tab create, switch, close, and per-tab navigation
 - [x] Back, forward, reload, and stop controls
-- [x] Persistent bookmarks and recent browsing history
-- [x] Download destination handling and downloads-folder shortcut
-- [x] Restrict privileged browser commands to the local chrome webview
-- [x] Deny popup windows and non-HTTP(S) top-level navigation
+- [x] Persistent bookmarks and recent browsing history with clear-history action
+- [x] Persistent homepage setting and Home control
+- [x] Download destination handling, completion notification, and downloads-folder shortcut
+- [x] Privileged Rust commands restricted to the trusted chrome webview
+- [x] Popup windows denied and unsupported top-level URL schemes rejected
+- [x] Fixed-height chrome and responsive content bounds
 - [ ] Compile and runtime validation on Windows and Linux
-- [ ] Correct fixed-height chrome/content layout across window resizing
-- [ ] Browser shortcuts while focus is inside website content
-- [ ] Popup-to-tab handling and full download manager UI
-- [ ] Better navigation errors, crash recovery, and accessibility tests
-- [ ] Review WebView IPC boundary and per-site permission prompts
+- [ ] Page-focused keyboard shortcuts, popup-to-tab handling, and full download manager
+- [ ] Navigation error pages, renderer crash recovery, and accessibility tests
+- [ ] Independent review of IPC, permission mediation, and storage behavior
 
 ## Browser foundation
 - [ ] Per-profile storage isolation and explicit private-session lifecycle
 - [ ] Shell-owned origin-scoped camera, microphone, location, notification, and clipboard prompts
-- [ ] Versioned, validated settings and atomic persistence
+- [ ] Versioned, validated settings and atomic persistence across platforms
 - [ ] Signed update metadata, package integrity, freshness/rollback checks
 
 ## Core browser
-- [ ] History search/clear, full bookmarks manager, download manager
-- [ ] Search provider settings, home/new-tab page, themes, accessibility
+- [ ] Full history and bookmarks managers, download manager
+- [ ] Search provider settings, polished home/new-tab page, themes, accessibility
 - [ ] Optional local content blocking with verified list updates
 
 ## Later
