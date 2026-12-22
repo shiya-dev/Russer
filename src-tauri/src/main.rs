@@ -172,11 +172,11 @@ fn tab_builder(
         .on_download(move |_, event| {
             match event {
                 DownloadEvent::Requested { url, destination } => {
-                    let filename = Url::parse(url.as_str())
-                        .ok()
-                        .and_then(|parsed| parsed.path_segments()?.next_back().map(str::to_owned))
+                    let filename = url.path_segments()
+                        .and_then(|mut segments| segments.next_back())
                         .filter(|name| !name.is_empty())
-                        .unwrap_or_else(|| "download".into());
+                        .unwrap_or("download")
+                        .to_owned();
                     let safe_name: String = filename
                         .chars()
                         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
