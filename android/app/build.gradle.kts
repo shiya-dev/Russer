@@ -19,6 +19,7 @@ android {
         if (signingConfigured) {
             create("release") {
                 storeFile = file(signingStoreFile!!)
+                storeType = "PKCS12"
                 storePassword = System.getenv("RUSSER_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("RUSSER_KEY_ALIAS")
                 keyPassword = System.getenv("RUSSER_KEY_PASSWORD")
