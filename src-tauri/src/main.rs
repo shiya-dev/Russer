@@ -80,7 +80,6 @@ fn tab_builder(
     let title_app = app;
 
     WebviewBuilder::new(label, WebviewUrl::External(url))
-        .auto_resize()
         .on_navigation(|url| matches!(url.scheme(), "http" | "https"))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_page_load(move |_, payload| {
@@ -324,7 +323,7 @@ fn main() {
             let window = Window::builder(app, "main")
                 .title("RUSSER").inner_size(1280.0, 820.0).min_inner_size(800.0, 560.0).build()?;
             window.add_child(
-                WebviewBuilder::new("chrome", WebviewUrl::App("index.html".into())).auto_resize(),
+                WebviewBuilder::new("chrome", WebviewUrl::App("index.html".into())),
                 LogicalPosition::new(0.0, 0.0),
                 LogicalSize::new(1280.0, CHROME_HEIGHT),
             )?;
@@ -336,6 +335,25 @@ fn main() {
             let initial_url = web_url(INITIAL_URL).map_err(std::io::Error::other)?;
             let builder = tab_builder("tab-1".into(), initial_url, state.clone(), app_handle, downloads, data_dir);
             window.add_child(builder, LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(1280.0, 708.0))?;
+
+            let resize_window = window.clone();
+            window.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Resized(_)) {
+                    if let (Ok(size), Ok(scale)) = (resize_window.inner_size(), resize_window.scale_factor()) {
+                        let width = size.width as f64 / scale;
+                        let height = size.height as f64 / scale;
+                        for view in resize_window.webviews() {
+                            if view.label() == "chrome" {
+                                let _ = view.set_position(LogicalPosition::new(0.0, 0.0));
+                                let _ = view.set_size(LogicalSize::new(width, CHROME_HEIGHT));
+                            } else {
+                                let _ = view.set_position(LogicalPosition::new(0.0, CHROME_HEIGHT));
+                                let _ = view.set_size(LogicalSize::new(width, (height - CHROME_HEIGHT).max(100.0)));
+                            }
+                        }
+                    }
+                }
+            });
             Ok(())
         })
         .run(tauri::generate_context!())
