@@ -19,6 +19,11 @@
 - [ ] Navigation error pages, renderer crash recovery, and accessibility tests
 - [ ] Independent review of IPC, permission mediation, and storage behavior
 
+## Android edition — planned
+- [ ] Android-specific browser runtime and mobile-first UI
+- [ ] Build separate APKs for ARM64 (`arm64-v8a`) and ARM32 (`armeabi-v7a`)
+- [ ] Android install, launch, navigation, tab, persistence, and lifecycle tests on both ABIs
+
 ## Browser foundation
 - [ ] Per-profile storage isolation and explicit private-session lifecycle
 - [ ] Shell-owned origin-scoped camera, microphone, location, notification, and clipboard prompts
