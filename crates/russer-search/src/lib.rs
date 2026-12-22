@@ -23,7 +23,7 @@ impl SearchIndex {
     pub fn search(&self, input: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
         let query = input.split_whitespace().map(|word| {
             let safe: String = word.chars().filter(|c| c.is_alphanumeric()).collect();
-            if safe.is_empty() { String::new() } else { format!("\\\"{safe}\\\"") }
+            if safe.is_empty() { String::new() } else { format!("\"{safe}\"") }
         }).filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" OR ");
         if query.is_empty() { return Ok(Vec::new()); }
         let mut statement = self.db.prepare("SELECT title, url, snippet(pages, 2, '<b>', '</b>', ' … ', 18), bm25(pages, 5.0, 0.0, 1.0) FROM pages WHERE pages MATCH ?1 ORDER BY bm25(pages, 5.0, 0.0, 1.0) LIMIT ?2").map_err(|e| e.to_string())?;
