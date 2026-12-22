@@ -9,7 +9,7 @@
 - [x] Back, forward, reload, and stop controls
 - [x] Persistent bookmarks and recent browsing history with clear-history action
 - [x] Persistent homepage setting and Home control
-- [x] Download destination handling, completion notification, and downloads-folder shortcut
+- [x] Download destination handling, completion notification, local download history, and downloads-folder shortcut
 - [x] Privileged Rust commands restricted to the trusted chrome webview
 - [x] Popup windows and site permission requests denied by default; unsupported top-level URL schemes rejected
 - [x] Fixed-height chrome and responsive content bounds
