@@ -15,7 +15,8 @@
 - [x] Fixed-height chrome and responsive content bounds
 - [x] Ctrl+L focuses and selects the address bar from a website tab
 - [ ] Compile and runtime validation on Windows and Linux
-- [ ] Page-focused keyboard shortcuts, popup-to-tab handling, and full download manager
+- [x] Page-focused Ctrl+L and Ctrl+F shortcuts; toolbar shortcuts for tabs, bookmarks, history, downloads, reload, and close
+- [ ] Popup-to-tab handling and full download manager
 - [ ] Navigation error pages, renderer crash recovery, and accessibility tests
 - [ ] Independent review of IPC, permission mediation, and storage behavior
 
