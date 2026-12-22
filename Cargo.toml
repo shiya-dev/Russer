@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "crates/russer-core",
   "crates/russer-engine",
+  "crates/russer-search",
   "src-tauri",
 ]
 
