@@ -14,7 +14,8 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private LinearLayout root, tabBar, toolbar;
+    private LinearLayout root, tabItems, toolbar;
+    private HorizontalScrollView tabBar;
     private FrameLayout pageHost;
     private EditText address;
     private final ArrayList<Tab> tabs = new ArrayList<>();
@@ -39,7 +40,8 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(11,16,24));
-        tabBar = new LinearLayout(this); tabBar.setOrientation(LinearLayout.HORIZONTAL); tabBar.setPadding(8,6,8,5); tabBar.setBackgroundColor(Color.rgb(14,22,33));
+        tabBar = new HorizontalScrollView(this); tabBar.setHorizontalScrollBarEnabled(false); tabBar.setFillViewport(false); tabBar.setBackgroundColor(Color.rgb(14,22,33));
+        tabItems = new LinearLayout(this); tabItems.setOrientation(LinearLayout.HORIZONTAL); tabItems.setPadding(8,6,8,5); tabBar.addView(tabItems,new HorizontalScrollView.LayoutParams(-2,-1));
         toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL); toolbar.setPadding(8,7,8,8); toolbar.setBackgroundColor(Color.rgb(17,26,38));
         address = new EditText(this); address.setSingleLine(true); address.setTextColor(Color.rgb(239,247,251)); address.setHintTextColor(Color.rgb(129,148,168));
         GradientDrawable addressBg = new GradientDrawable(); addressBg.setColor(Color.rgb(12,21,32)); addressBg.setCornerRadius(dp(11)); addressBg.setStroke(dp(1),Color.rgb(48,68,88)); address.setBackground(addressBg); address.setPadding(dp(12),0,dp(12),0);
@@ -61,7 +63,7 @@ public class MainActivity extends Activity {
 
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private void addButton(LinearLayout row,String text,Runnable action){
-        Button b=new Button(this); b.setText(text); b.setTextColor(Color.WHITE); b.setMinWidth(dp(40)); b.setPadding(3,0,3,0);
+        Button b=new Button(this); b.setText(text); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(Color.rgb(214,226,237)); b.setMinWidth(dp(40)); b.setMinHeight(0); b.setPadding(3,0,3,0); b.setElevation(0); b.setContentDescription(text);
         GradientDrawable bg = new GradientDrawable(); bg.setColor(Color.rgb(23,35,50)); bg.setCornerRadius(dp(9)); bg.setStroke(dp(1),Color.rgb(43,60,80)); b.setBackground(bg); b.setOnClickListener(v->action.run()); row.addView(b,new LinearLayout.LayoutParams(-2,dp(44)));
     }
     private Tab current(){return active>=0 && active<tabs.size()?tabs.get(active):null;}
@@ -103,9 +105,50 @@ public class MainActivity extends Activity {
     private int indexOf(WebView v){for(int i=0;i<tabs.size();i++)if(tabs.get(i).view==v)return i;return -1;}
     private void showActive(){for(int i=0;i<tabs.size();i++)tabs.get(i).view.setVisibility(i==active?View.VISIBLE:View.GONE); if(current()!=null)address.setText(current().url);}
     private void renderTabs(){
-        tabBar.removeAllViews();
-        for(int i=0;i<tabs.size();i++){ final int at=i; Button b=new Button(this); String t=tabs.get(i).title; b.setText((i==active?"● ":"")+t.substring(0,Math.min(9,t.length()))+" ×"); b.setTextSize(11); b.setTextColor(Color.WHITE); b.setPadding(4,0,4,0); GradientDrawable tabBg = new GradientDrawable(); tabBg.setColor(i==active?Color.rgb(31,51,68):Color.rgb(20,32,47)); tabBg.setCornerRadius(dp(8)); tabBg.setStroke(dp(1),i==active?Color.rgb(64,99,117):Color.TRANSPARENT); b.setBackground(tabBg); b.setOnClickListener(v->{if(at<tabs.size()){active=at;showActive();renderTabs();}}); b.setOnLongClickListener(v->{closeTab(at);return true;}); tabBar.addView(b,new LinearLayout.LayoutParams(0,dp(38),1));}
-        Button plus=new Button(this); plus.setText("+"); plus.setTextColor(Color.rgb(165,240,223)); plus.setBackgroundColor(Color.TRANSPARENT); plus.setOnClickListener(v->addTab(prefs.getString("home","https://example.com/"))); tabBar.addView(plus,new LinearLayout.LayoutParams(dp(42),dp(38)));
+        tabItems.removeAllViews();
+        for(int i=0;i<tabs.size();i++){
+            final int at=i;
+            LinearLayout tab=new LinearLayout(this);
+            tab.setGravity(Gravity.CENTER_VERTICAL);
+            tab.setOrientation(LinearLayout.HORIZONTAL);
+            tab.setPadding(dp(9),0,dp(4),0);
+            GradientDrawable tabBg=new GradientDrawable();
+            tabBg.setColor(i==active?Color.rgb(29,48,64):Color.rgb(18,30,44));
+            tabBg.setCornerRadius(dp(9));
+            tabBg.setStroke(dp(1),i==active?Color.rgb(65,105,120):Color.rgb(37,54,72));
+            tab.setBackground(tabBg);
+            TextView title=new TextView(this);
+            String label=tabs.get(i).title;
+            title.setText((i==active?"●  ":"")+label.substring(0,Math.min(13,label.length())));
+            title.setTextSize(12);
+            title.setTextColor(i==active?Color.rgb(235,248,250):Color.rgb(166,185,202));
+            title.setSingleLine(true);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            title.setMaxWidth(dp(128));
+            title.setContentDescription("Switch to "+label);
+            title.setOnClickListener(v->{if(at<tabs.size()){active=at;showActive();renderTabs();}});
+            tab.addView(title,new LinearLayout.LayoutParams(-2,dp(36)));
+            TextView close=new TextView(this);
+            close.setText("×");
+            close.setTextSize(19);
+            close.setGravity(Gravity.CENTER);
+            close.setTextColor(Color.rgb(151,174,190));
+            close.setContentDescription("Close tab "+label);
+            close.setOnClickListener(v->closeTab(at));
+            tab.addView(close,new LinearLayout.LayoutParams(dp(29),dp(36)));
+            tabItems.addView(tab,new LinearLayout.LayoutParams(-2,dp(36)));
+            View gap=new View(this);
+            tabItems.addView(gap,new LinearLayout.LayoutParams(dp(6),1));
+        }
+        Button plus=new Button(this);
+        plus.setText("+"); plus.setAllCaps(false); plus.setTextSize(19);
+        plus.setTextColor(Color.rgb(165,240,223));
+        plus.setMinHeight(0); plus.setMinWidth(0); plus.setPadding(0,0,0,0); plus.setElevation(0);
+        plus.setContentDescription("New tab");
+        plus.setBackgroundColor(Color.TRANSPARENT);
+        plus.setOnClickListener(v->addTab(prefs.getString("home","https://example.com/")));
+        tabItems.addView(plus,new LinearLayout.LayoutParams(dp(40),dp(36)));
+        tabBar.post(()->tabBar.fullScroll(View.FOCUS_RIGHT));
     }
     private void closeTab(int i){if(tabs.size()==1){current().view.loadUrl("https://example.com/");return;} WebView w=tabs.remove(i).view; pageHost.removeView(w);w.destroy(); if(active>=tabs.size())active=tabs.size()-1; else if(i<active)active--;showActive();renderTabs();}
     private String normalize(String s){
