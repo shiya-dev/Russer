@@ -71,8 +71,8 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){return !("http".equals(req.getUrl().getScheme())||"https".equals(req.getUrl().getScheme()));}
             @Override public void onPageFinished(WebView v,String u){int i=indexOf(v); if(i>=0){tabs.get(i).url=u; String t=v.getTitle(); if(t!=null)tabs.get(i).title=t; if(i==active)address.setText(u); renderTabs(); saveHistory(t,u);}}
         });
-        web.setDownloadListener((url,ua,cd,mime,len)->{
-            try { DownloadManager.Request req=new DownloadManager.Request(Uri.parse(url)); req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED); String name=URLUtil.guessFileName(url,cd,mime); req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name); ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req); Toast.makeText(this,"Download started",Toast.LENGTH_SHORT).show(); } catch(Exception e){Toast.makeText(this,"Download failed",Toast.LENGTH_SHORT).show();}
+        web.setDownloadListener((downloadUrl,ua,cd,mime,len)->{
+            try { DownloadManager.Request req=new DownloadManager.Request(Uri.parse(downloadUrl)); req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED); String name=URLUtil.guessFileName(downloadUrl,cd,mime); req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name); ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req); Toast.makeText(this,"Download started",Toast.LENGTH_SHORT).show(); } catch(Exception e){Toast.makeText(this,"Download failed",Toast.LENGTH_SHORT).show();}
         });
         Tab tab=new Tab(web); tabs.add(tab); active=tabs.size()-1;
         pageHost.addView(web,new FrameLayout.LayoutParams(-1,-1)); showActive(); renderTabs();
