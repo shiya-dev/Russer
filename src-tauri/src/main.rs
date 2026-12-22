@@ -239,10 +239,9 @@ fn list_tabs(webview: Webview<Wry>, state: State<'_, SharedState>) -> Result<Vec
 }
 
 #[tauri::command]
-fn set_chrome_panel(caller: Webview<Wry>, app: AppHandle, layout: State<'_, ChromeLayoutState>, expanded: bool) -> Result<(), String> {
+fn set_chrome_panel(caller: Webview<Wry>, window: Window, layout: State<'_, ChromeLayoutState>, expanded: bool) -> Result<(), String> {
     ensure_chrome(&caller)?;
     layout.store(expanded, Ordering::SeqCst);
-    let window = app.get_webview_window("main").ok_or("Browser window is unavailable.")?;
     apply_window_layout(&window, expanded);
     Ok(())
 }
