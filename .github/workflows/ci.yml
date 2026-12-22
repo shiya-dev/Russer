@@ -56,6 +56,22 @@ jobs:
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Android release signing
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/russer-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/russer-signing/release.jks"
+          {
+            echo "RUSSER_KEYSTORE_PATH=$RUNNER_TEMP/russer-signing/release.jks"
+            echo "RUSSER_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "RUSSER_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "RUSSER_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Build ARM32 and ARM64 APKs
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease
