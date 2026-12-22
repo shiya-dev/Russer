@@ -24,6 +24,13 @@ struct TabInfo {
     active: bool,
 }
 
+#[derive(Clone, Serialize)]
+struct DownloadInfo {
+    url: String,
+    path: String,
+    success: bool,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 struct HistoryEntry {
     title: String,
@@ -77,7 +84,8 @@ fn tab_builder(
     let page_app = app.clone();
     let history_path = data_dir.join("history.json");
     let title_state = state;
-    let title_app = app;
+    let title_app = app.clone();
+    let download_app = app;
 
     WebviewBuilder::new(label, WebviewUrl::External(url))
         .on_navigation(|url| matches!(url.scheme(), "http" | "https"))
@@ -110,19 +118,29 @@ fn tab_builder(
             let _ = title_app.emit("russer://title-changed", ());
         })
         .on_download(move |_, event| {
-            if let DownloadEvent::Requested { url, destination } = event {
-                let filename = Url::parse(url.as_str())
-                    .ok()
-                    .and_then(|parsed| parsed.path_segments()?.next_back().map(str::to_owned))
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or_else(|| "download".into());
-                let safe_name: String = filename
-                    .chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
-                    .take(120)
-                    .collect();
-                let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
-                *destination = downloads.join(format!("{stamp}-{safe_name}"));
+            match event {
+                DownloadEvent::Requested { url, destination } => {
+                    let filename = Url::parse(url.as_str())
+                        .ok()
+                        .and_then(|parsed| parsed.path_segments()?.next_back().map(str::to_owned))
+                        .filter(|name| !name.is_empty())
+                        .unwrap_or_else(|| "download".into());
+                    let safe_name: String = filename
+                        .chars()
+                        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+                        .take(120)
+                        .collect();
+                    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+                    *destination = downloads.join(format!("{stamp}-{safe_name}"));
+                }
+                DownloadEvent::Finished { url, path, success } => {
+                    let _ = download_app.emit("russer://download-finished", DownloadInfo {
+                        url: url.to_string(),
+                        path: path.display().to_string(),
+                        success: *success,
+                    });
+                }
+                _ => {}
             }
             true
         })
