@@ -80,6 +80,7 @@ jobs:
             echo "RUSSER_KEY_ALIAS=$ANDROID_KEY_ALIAS"
             echo "RUSSER_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/russer-signing/release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
       - name: Build ARM32 and ARM64 APKs
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease
