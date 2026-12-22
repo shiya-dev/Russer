@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
     private HorizontalScrollView tabBar;
     private FrameLayout pageHost;
     private EditText address;
+    private ProgressBar pageProgress;
     private final ArrayList<Tab> tabs = new ArrayList<>();
     private int active = -1;
     private android.content.SharedPreferences prefs;
@@ -45,7 +46,7 @@ public class MainActivity extends Activity {
         toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL); toolbar.setPadding(8,7,8,8); toolbar.setBackgroundColor(Color.rgb(17,26,38));
         address = new EditText(this); address.setSingleLine(true); address.setTextColor(Color.rgb(239,247,251)); address.setHintTextColor(Color.rgb(129,148,168));
         GradientDrawable addressBg = new GradientDrawable(); addressBg.setColor(Color.rgb(12,21,32)); addressBg.setCornerRadius(dp(11)); addressBg.setStroke(dp(1),Color.rgb(48,68,88)); address.setBackground(addressBg); address.setPadding(dp(12),0,dp(12),0);
-        address.setHint("Search or enter website"); address.setTextSize(14); address.setImeOptions(EditorInfo.IME_ACTION_GO);
+        address.setHint("Search or enter website"); address.setContentDescription("Address and search"); address.setTextSize(14); address.setImeOptions(EditorInfo.IME_ACTION_GO);
         address.setSelectAllOnFocus(true);
         address.setOnEditorActionListener((v, action, event) -> { if(action==EditorInfo.IME_ACTION_GO || (event!=null && event.getKeyCode()==KeyEvent.KEYCODE_ENTER)){ loadAddress(address.getText().toString()); return true;} return false;});
         addButton(toolbar,"‹",()->{ if(current()!=null && current().view.canGoBack()) current().view.goBack(); });
@@ -54,18 +55,25 @@ public class MainActivity extends Activity {
         addButton(toolbar,"↻",()->{if(current()!=null) current().view.reload();});
         addButton(toolbar,"★",this::bookmark);
         addButton(toolbar,"⋮",this::menu);
+        pageProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pageProgress.setMax(100);
+        pageProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(125,216,197)));
+        pageProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(35,49,64)));
+        pageProgress.setVisibility(View.GONE);
         pageHost = new FrameLayout(this);
         root.addView(tabBar,new LinearLayout.LayoutParams(-1,dp(42)));
         root.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(54)));
+        root.addView(pageProgress,new LinearLayout.LayoutParams(-1,dp(2)));
         root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
     }
 
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private void addButton(LinearLayout row,String text,Runnable action){
-        Button b=new Button(this); b.setText(text); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(Color.rgb(214,226,237)); b.setMinWidth(dp(40)); b.setMinHeight(0); b.setPadding(3,0,3,0); b.setElevation(0); b.setContentDescription(text);
+        Button b=new Button(this); b.setText(text); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(Color.rgb(214,226,237)); b.setMinWidth(dp(40)); b.setMinHeight(0); b.setPadding(3,0,3,0); b.setElevation(0); b.setContentDescription(buttonDescription(text));
         GradientDrawable bg = new GradientDrawable(); bg.setColor(Color.rgb(23,35,50)); bg.setCornerRadius(dp(9)); bg.setStroke(dp(1),Color.rgb(43,60,80)); b.setBackground(bg); b.setOnClickListener(v->action.run()); row.addView(b,new LinearLayout.LayoutParams(-2,dp(44)));
     }
+    private String buttonDescription(String text){switch(text){case "‹":return "Go back";case "›":return "Go forward";case "↻":return "Reload page";case "★":return "Bookmark page";case "⋮":return "More browser options";default:return text;}}
     private Tab current(){return active>=0 && active<tabs.size()?tabs.get(active):null;}
     private void addTab(String url){
         WebView web=new WebView(this);
@@ -84,6 +92,7 @@ public class MainActivity extends Activity {
             settings.setSafeBrowsingEnabled(true);
         }
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onProgressChanged(WebView view,int progress){if(indexOf(view)==active){pageProgress.setProgress(progress);pageProgress.setVisibility(progress>=100?View.GONE:View.VISIBLE);}}
             @Override public void onPermissionRequest(PermissionRequest request) {
                 request.deny();
             }
