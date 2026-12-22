@@ -175,7 +175,7 @@ fn tab_builder(
                     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
                     *destination = downloads.join(format!("{stamp}-{safe_name}"));
                 }
-                DownloadEvent::Finished { url, path, success } => {
+                DownloadEvent::Finished { success, .. } => {
                     let _ = download_app.emit("russer://download-finished", success);
                 }
                 _ => {}
