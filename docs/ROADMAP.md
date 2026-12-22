@@ -4,7 +4,9 @@
 - [x] Rust workspace and typed navigation contract
 - [x] Tauri 2 / Wry desktop runtime for Windows and Linux
 - [x] Local browser chrome separated from per-tab website webviews
-- [x] HTTP/HTTPS address navigation and DuckDuckGo text search
+- [x] HTTP/HTTPS address navigation
+- [x] Removed hardcoded DuckDuckGo search and homepage fallback
+- [ ] RUSSER Search: local Rust full-text index, crawler, ranking, and results UI
 - [x] Multi-tab create, switch, close, and per-tab navigation
 - [x] Back, forward, reload, and stop controls
 - [x] Persistent bookmarks and recent browsing history with clear-history action
@@ -24,6 +26,12 @@
 - [ ] Android-specific browser runtime and mobile-first UI
 - [ ] Build separate APKs for ARM64 (`arm64-v8a`) and ARM32 (`armeabi-v7a`)
 - [ ] Android install, launch, navigation, tab, persistence, and lifecycle tests on both ABIs
+
+## RUSSER Search (native Rust)
+- [x] SQLite FTS5-backed local search index crate
+- [ ] HTML extraction and bounded crawler with robots.txt support
+- [ ] Browser-owned results page and address-bar integration
+- [ ] Crawl scheduling, index management, and privacy controls
 
 ## Browser foundation
 - [ ] Per-profile storage isolation and explicit private-session lifecycle
