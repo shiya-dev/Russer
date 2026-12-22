@@ -1,0 +1,273 @@
+use serde::{Deserialize, Serialize};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
+};
+use tauri::{
+    AppHandle, Emitter, Manager, State, Wry,
+    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, WebviewBuilder},
+    window::Window,
+    LogicalPosition, LogicalSize, WebviewUrl,
+};
+use url::Url;
+
+const CHROME_HEIGHT: f64 = 112.0;
+const INITIAL_URL: &str = "https://example.com";
+
+#[derive(Clone, Serialize)]
+struct TabInfo {
+    id: String,
+    title: String,
+    url: String,
+    active: bool,
+}
+
+#[derive(Default)]
+struct BrowserState {
+    tabs: Vec<TabInfo>,
+    active: String,
+    next_id: u64,
+}
+
+type SharedState = Arc<Mutex<BrowserState>>;
+
+fn web_url(input: &str) -> Result<Url, String> {
+    let input = input.trim();
+    if input.is_empty() {
+        return Err("Enter a web address.".into());
+    }
+    let candidate = if input.contains("://") { input.to_owned() } else { format!("https://{input}") };
+    let url = Url::parse(&candidate).map_err(|_| "That address is not valid.".to_string())?;
+    match url.scheme() {
+        "http" | "https" if url.host_str().is_some() => Ok(url),
+        _ => Err("Only HTTP and HTTPS websites are supported.".into()),
+    }
+}
+
+fn tab_builder(
+    label: String,
+    url: Url,
+    state: SharedState,
+    app: AppHandle,
+    downloads: PathBuf,
+) -> WebviewBuilder<Wry> {
+    let id = label.trim_start_matches("tab-").to_owned();
+    let page_id = id.clone();
+    let title_id = id;
+    let page_state = state.clone();
+    let page_app = app.clone();
+    let title_state = state;
+    let title_app = app;
+
+    WebviewBuilder::new(label, WebviewUrl::External(url))
+        .on_navigation(|url| matches!(url.scheme(), "http" | "https"))
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_page_load(move |_, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                if let Ok(mut browser) = page_state.lock() {
+                    if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == page_id) {
+                        tab.url = payload.url().to_string();
+                    }
+                }
+                let _ = page_app.emit("russer://page-loaded", page_id.clone());
+            }
+        })
+        .on_document_title_changed(move |_, title| {
+            if let Ok(mut browser) = title_state.lock() {
+                if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == title_id) {
+                    tab.title = title.clone();
+                }
+            }
+            let _ = title_app.emit("russer://title-changed", ());
+        })
+        .on_download(move |_, event| {
+            if let DownloadEvent::Requested { url, destination } = event {
+                let filename = Url::parse(url.as_str())
+                    .ok()
+                    .and_then(|parsed| parsed.path_segments()?.next_back().map(str::to_owned))
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or_else(|| "download".into());
+                let safe_name: String = filename
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+                    .take(120)
+                    .collect();
+                let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+                *destination = downloads.join(format!("{stamp}-{safe_name}"));
+            }
+            true
+        })
+}
+
+fn content_bounds(window: &Window) -> (LogicalPosition<f64>, LogicalSize<f64>) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let size = window.inner_size().unwrap_or_default();
+    let width = size.width as f64 / scale;
+    let height = size.height as f64 / scale;
+    (LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(width, (height - CHROME_HEIGHT).max(100.0)))
+}
+
+#[tauri::command]
+fn list_tabs(state: State<'_, SharedState>) -> Vec<TabInfo> {
+    state.lock().map(|s| s.tabs.clone()).unwrap_or_default()
+}
+
+#[tauri::command]
+async fn navigate(app: AppHandle, state: State<'_, SharedState>, tab_id: String, address: String) -> Result<(), String> {
+    let url = web_url(&address)?;
+    let view = app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?;
+    view.navigate(url.clone()).map_err(|e| e.to_string())?;
+    if let Ok(mut browser) = state.lock() {
+        if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == tab_id) {
+            tab.url = url.to_string();
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn create_tab(
+    window: Window,
+    app: AppHandle,
+    state: State<'_, SharedState>,
+    address: Option<String>,
+) -> Result<Vec<TabInfo>, String> {
+    let url = web_url(address.as_deref().unwrap_or(INITIAL_URL))?;
+    let (id, label) = {
+        let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
+        browser.next_id += 1;
+        let id = browser.next_id.to_string();
+        (id.clone(), format!("tab-{id}"))
+    };
+    let downloads = app.path().download_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let builder = tab_builder(label, url.clone(), state.inner().clone(), app.clone(), downloads);
+    let (position, size) = content_bounds(&window);
+    window.add_child(builder, position, size).map_err(|e| e.to_string())?;
+
+    let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
+    for tab in &mut browser.tabs { tab.active = false; }
+    browser.tabs.push(TabInfo { id: id.clone(), title: url.host_str().unwrap_or("New tab").to_owned(), url: url.to_string(), active: true });
+    browser.active = id;
+    let tabs = browser.tabs.clone();
+    drop(browser);
+    for tab in &tabs {
+        if let Some(view) = app.get_webview(&format!("tab-{}", tab.id)) {
+            if tab.active { let _ = view.show(); } else { let _ = view.hide(); }
+        }
+    }
+    Ok(tabs)
+}
+
+#[tauri::command]
+async fn switch_tab(app: AppHandle, state: State<'_, SharedState>, tab_id: String) -> Result<Vec<TabInfo>, String> {
+    let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
+    if !browser.tabs.iter().any(|tab| tab.id == tab_id) { return Err("That tab no longer exists.".into()); }
+    browser.active = tab_id.clone();
+    for tab in &mut browser.tabs { tab.active = tab.id == tab_id; }
+    let tabs = browser.tabs.clone();
+    drop(browser);
+    for tab in &tabs {
+        if let Some(view) = app.get_webview(&format!("tab-{}", tab.id)) {
+            if tab.active { let _ = view.show(); } else { let _ = view.hide(); }
+        }
+    }
+    Ok(tabs)
+}
+
+#[tauri::command]
+async fn close_tab(app: AppHandle, state: State<'_, SharedState>, tab_id: String) -> Result<Vec<TabInfo>, String> {
+    let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
+    if browser.tabs.len() <= 1 { return Err("Keep at least one tab open.".into()); }
+    let index = browser.tabs.iter().position(|tab| tab.id == tab_id).ok_or("Tab no longer exists.")?;
+    let view = app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab view no longer exists.")?;
+    view.close().map_err(|e| e.to_string())?;
+    browser.tabs.remove(index);
+    if browser.active == tab_id {
+        let next = browser.tabs[index.min(browser.tabs.len() - 1)].id.clone();
+        browser.active = next.clone();
+        for tab in &mut browser.tabs { tab.active = tab.id == next; }
+    }
+    let tabs = browser.tabs.clone();
+    drop(browser);
+    for tab in &tabs {
+        if let Some(view) = app.get_webview(&format!("tab-{}", tab.id)) {
+            if tab.active { let _ = view.show(); } else { let _ = view.hide(); }
+        }
+    }
+    Ok(tabs)
+}
+
+#[tauri::command]
+async fn go_back(app: AppHandle, tab_id: String) -> Result<(), String> {
+    app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.eval("history.back()").map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn go_forward(app: AppHandle, tab_id: String) -> Result<(), String> {
+    app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.eval("history.forward()").map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn reload_tab(app: AppHandle, tab_id: String) -> Result<(), String> {
+    app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.reload().map_err(|e| e.to_string())
+}
+#[tauri::command]
+async fn stop_tab(app: AppHandle, tab_id: String) -> Result<(), String> {
+    app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.eval("window.stop()").map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn save_bookmark(app: AppHandle, address: String, title: String) -> Result<(), String> {
+    let url = web_url(&address)?;
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("bookmarks.json");
+    let mut items: Vec<(String, String)> = read_json(&path);
+    if !items.iter().any(|(saved, _)| saved == url.as_str()) { items.push((url.to_string(), title)); }
+    write_json(&path, &items)
+}
+#[tauri::command]
+fn list_bookmarks(app: AppHandle) -> Vec<(String, String)> {
+    app.path().app_data_dir().map(|dir| read_json(&dir.join("bookmarks.json"))).unwrap_or_default()
+}
+
+fn read_json<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
+    std::fs::read(path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+}
+fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    let parent = path.parent().ok_or("Invalid data path.")?;
+    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let temp = path.with_extension("json.tmp");
+    let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+    std::fs::write(&temp, bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(temp, path).map_err(|e| e.to_string())
+}
+
+fn main() {
+    let state: SharedState = Arc::new(Mutex::new(BrowserState {
+        next_id: 1, active: "1".into(),
+        tabs: vec![TabInfo { id: "1".into(), title: "Example".into(), url: INITIAL_URL.into(), active: true }],
+    }));
+
+    tauri::Builder::default()
+        .manage(state.clone())
+        .invoke_handler(tauri::generate_handler![
+            list_tabs, navigate, create_tab, switch_tab, close_tab,
+            go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks
+        ])
+        .setup(move |app| {
+            let window = Window::builder(app, "main")
+                .title("RUSSER").inner_size(1280.0, 820.0).min_inner_size(800.0, 560.0).build()?;
+            window.add_child(
+                WebviewBuilder::new("chrome", WebviewUrl::App("index.html".into())),
+                LogicalPosition::new(0.0, 0.0),
+                LogicalSize::new(1280.0, CHROME_HEIGHT),
+            )?;
+            let app_handle = app.handle().clone();
+            let downloads = app.path().download_dir().unwrap_or_else(|_| PathBuf::from("."));
+            std::fs::create_dir_all(&downloads)?;
+            let initial_url = web_url(INITIAL_URL).map_err(std::io::Error::other)?;
+            let builder = tab_builder("tab-1".into(), initial_url, state.clone(), app_handle, downloads);
+            window.add_child(builder, LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(1280.0, 708.0))?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("failed to run RUSSER");
+}
