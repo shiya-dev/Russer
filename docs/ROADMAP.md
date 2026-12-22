@@ -13,6 +13,7 @@
 - [x] Privileged Rust commands restricted to the trusted chrome webview
 - [x] Popup windows and site permission requests denied by default; unsupported top-level URL schemes rejected
 - [x] Fixed-height chrome and responsive content bounds
+- [x] Ctrl+L focuses and selects the address bar from a website tab
 - [ ] Compile and runtime validation on Windows and Linux
 - [ ] Page-focused keyboard shortcuts, popup-to-tab handling, and full download manager
 - [ ] Navigation error pages, renderer crash recovery, and accessibility tests
