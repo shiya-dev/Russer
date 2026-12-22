@@ -38,6 +38,14 @@ struct HistoryEntry {
     visited_at: u64,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+struct BrowserSettings {
+    home_page: String,
+}
+impl Default for BrowserSettings {
+    fn default() -> Self { Self { home_page: "https://duckduckgo.com/".into() } }
+}
+
 #[derive(Default)]
 struct BrowserState {
     tabs: Vec<TabInfo>,
@@ -203,7 +211,10 @@ async fn create_tab(
     address: Option<String>,
 ) -> Result<Vec<TabInfo>, String> {
     ensure_chrome(&caller)?;
-    let url = web_url(address.as_deref().unwrap_or(INITIAL_URL))?;
+    let settings_path = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from(".")).join("settings.json");
+    let settings: BrowserSettings = read_json(&settings_path);
+    let requested = address.as_deref().unwrap_or(&settings.home_page);
+    let url = web_url(requested)?;
     let (id, label) = {
         let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
         browser.next_id += 1;
@@ -307,6 +318,20 @@ fn list_bookmarks(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<(String, S
     Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("bookmarks.json"))).unwrap_or_default())
 }
 #[tauri::command]
+fn get_settings(caller: Webview<Wry>, app: AppHandle) -> Result<BrowserSettings, String> {
+    ensure_chrome(&caller)?;
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("settings.json");
+    Ok(read_json::<BrowserSettings>(&path))
+}
+#[tauri::command]
+fn save_home_page(caller: Webview<Wry>, app: AppHandle, address: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    let url = web_url(&address)?;
+    let settings = BrowserSettings { home_page: url.to_string() };
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("settings.json");
+    write_json(&path, &settings)
+}
+#[tauri::command]
 fn list_history(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
     ensure_chrome(&caller)?;
     Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("history.json"))).unwrap_or_default())
@@ -355,7 +380,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             list_tabs, navigate, create_tab, switch_tab, close_tab,
             go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks,
-            list_history, clear_history, open_downloads
+            list_history, clear_history, open_downloads, get_settings, save_home_page
         ])
         .setup(move |app| {
             let window = Window::builder(app, "main")
@@ -370,7 +395,9 @@ fn main() {
             std::fs::create_dir_all(&downloads)?;
             let data_dir = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."));
             std::fs::create_dir_all(&data_dir)?;
-            let initial_url = web_url(INITIAL_URL).map_err(std::io::Error::other)?;
+            let settings_path = data_dir.join("settings.json");
+            let settings: BrowserSettings = read_json(&settings_path);
+            let initial_url = web_url(&settings.home_page).map_err(std::io::Error::other)?;
             let builder = tab_builder("tab-1".into(), initial_url, state.clone(), app_handle, downloads, data_dir);
             window.add_child(builder, LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(1280.0, 708.0))?;
 
