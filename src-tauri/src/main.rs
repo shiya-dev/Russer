@@ -164,7 +164,7 @@ fn tab_builder(
                 DownloadEvent::Finished { url, path, success } => {
                     let _ = download_app.emit("russer://download-finished", DownloadInfo {
                         url: url.to_string(),
-                        path: path.display().to_string(),
+                        path: path.as_ref().map(|p| p.display().to_string()).unwrap_or_default(),
                         success,
                     });
                 }
@@ -221,8 +221,9 @@ async fn create_tab(
         let id = browser.next_id.to_string();
         (id.clone(), format!("tab-{id}"))
     };
-    let downloads = app.path().download_dir().unwrap_or_else(|_| PathBuf::from("."));
     let data_dir = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let downloads = app.path().download_dir().unwrap_or_else(|_| data_dir.join("downloads"));
+    std::fs::create_dir_all(&downloads).map_err(|e| e.to_string())?;
     let builder = tab_builder(label, url.clone(), state.inner().clone(), app.clone(), downloads, data_dir);
     let (position, size) = content_bounds(&window);
     window.add_child(builder, position, size).map_err(|e| e.to_string())?;
@@ -391,10 +392,10 @@ fn main() {
                 LogicalSize::new(1280.0, CHROME_HEIGHT),
             )?;
             let app_handle = app.handle().clone();
-            let downloads = app.path().download_dir().unwrap_or_else(|_| PathBuf::from("."));
-            std::fs::create_dir_all(&downloads)?;
             let data_dir = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."));
             std::fs::create_dir_all(&data_dir)?;
+            let downloads = app.path().download_dir().unwrap_or_else(|_| data_dir.join("downloads"));
+            std::fs::create_dir_all(&downloads)?;
             let settings_path = data_dir.join("settings.json");
             let settings: BrowserSettings = read_json(&settings_path);
             let initial_url = web_url(&settings.home_page).map_err(std::io::Error::other)?;
