@@ -3,6 +3,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
+    process::Command,
 };
 use tauri::{
     AppHandle, Emitter, Manager, State, Wry,
@@ -21,6 +22,13 @@ struct TabInfo {
     title: String,
     url: String,
     active: bool,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct HistoryEntry {
+    title: String,
+    url: String,
+    visited_at: u64,
 }
 
 #[derive(Default)]
@@ -60,12 +68,14 @@ fn tab_builder(
     state: SharedState,
     app: AppHandle,
     downloads: PathBuf,
+    data_dir: PathBuf,
 ) -> WebviewBuilder<Wry> {
     let id = label.trim_start_matches("tab-").to_owned();
     let page_id = id.clone();
     let title_id = id;
     let page_state = state.clone();
     let page_app = app.clone();
+    let history_path = data_dir.join("history.json");
     let title_state = state;
     let title_app = app;
 
@@ -75,10 +85,19 @@ fn tab_builder(
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_page_load(move |_, payload| {
             if payload.event() == PageLoadEvent::Finished {
-                if let Ok(mut browser) = page_state.lock() {
+                let (url, title) = if let Ok(mut browser) = page_state.lock() {
                     if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == page_id) {
                         tab.url = payload.url().to_string();
-                    }
+                        (tab.url.clone(), tab.title.clone())
+                    } else { (payload.url().to_string(), payload.url().host_str().unwrap_or("Website").to_owned()) }
+                } else { (payload.url().to_string(), "Website".to_owned()) };
+                let mut history: Vec<HistoryEntry> = read_json(&history_path);
+                if history.first().map(|entry| entry.url.as_str()) != Some(url.as_str()) {
+                    history.insert(0, HistoryEntry {
+                        title, url, visited_at: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
+                    });
+                    history.truncate(500);
+                    let _ = write_json(&history_path, &history);
                 }
                 let _ = page_app.emit("russer://page-loaded", page_id.clone());
             }
@@ -155,7 +174,8 @@ async fn create_tab(
         (id.clone(), format!("tab-{id}"))
     };
     let downloads = app.path().download_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let builder = tab_builder(label, url.clone(), state.inner().clone(), app.clone(), downloads);
+    let data_dir = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let builder = tab_builder(label, url.clone(), state.inner().clone(), app.clone(), downloads, data_dir);
     let (position, size) = content_bounds(&window);
     window.add_child(builder, position, size).map_err(|e| e.to_string())?;
 
@@ -249,6 +269,29 @@ fn list_bookmarks(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<(String, S
     ensure_chrome(&caller)?;
     Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("bookmarks.json"))).unwrap_or_default())
 }
+#[tauri::command]
+fn list_history(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
+    ensure_chrome(&caller)?;
+    Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("history.json"))).unwrap_or_default())
+}
+#[tauri::command]
+fn clear_history(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("history.json");
+    write_json(&path, &Vec::<HistoryEntry>::new())
+}
+#[tauri::command]
+fn open_downloads(caller: Webview<Wry>, app: AppHandle) -> Result<(), String> {
+    ensure_chrome(&caller)?;
+    let path = app.path().download_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "windows")]
+    let mut command = Command::new("explorer");
+    #[cfg(target_os = "linux")]
+    let mut command = Command::new("xdg-open");
+    command.arg(path).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
 
 fn read_json<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
     std::fs::read(path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
@@ -274,7 +317,8 @@ fn main() {
         .manage(state.clone())
         .invoke_handler(tauri::generate_handler![
             list_tabs, navigate, create_tab, switch_tab, close_tab,
-            go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks
+            go_back, go_forward, reload_tab, stop_tab, save_bookmark, list_bookmarks,
+            list_history, clear_history, open_downloads
         ])
         .setup(move |app| {
             let window = Window::builder(app, "main")
@@ -287,8 +331,10 @@ fn main() {
             let app_handle = app.handle().clone();
             let downloads = app.path().download_dir().unwrap_or_else(|_| PathBuf::from("."));
             std::fs::create_dir_all(&downloads)?;
+            let data_dir = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."));
+            std::fs::create_dir_all(&data_dir)?;
             let initial_url = web_url(INITIAL_URL).map_err(std::io::Error::other)?;
-            let builder = tab_builder("tab-1".into(), initial_url, state.clone(), app_handle, downloads);
+            let builder = tab_builder("tab-1".into(), initial_url, state.clone(), app_handle, downloads, data_dir);
             window.add_child(builder, LogicalPosition::new(0.0, CHROME_HEIGHT), LogicalSize::new(1280.0, 708.0))?;
             Ok(())
         })
