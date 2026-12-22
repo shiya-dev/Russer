@@ -1,42 +1,37 @@
 # RUSSER roadmap
 
-This roadmap follows the 200-page RUSSER specification. Phase labels describe intended work, not completed capabilities.
+## Functional browser MVP — active
+- [x] Rust workspace and typed navigation contract
+- [x] Tauri 2 / Wry desktop runtime for Windows and Linux
+- [x] Local browser chrome separated from website webviews
+- [x] HTTP/HTTPS address navigation and DuckDuckGo text search
+- [x] Multi-tab create, switch, close, and per-tab navigation
+- [x] Back, forward, reload, and stop controls
+- [x] Persistent bookmarks and recent browsing history
+- [x] Download destination handling and downloads-folder shortcut
+- [x] Restrict privileged browser commands to the local chrome webview
+- [x] Deny popup windows and non-HTTP(S) top-level navigation
+- [ ] Compile and runtime validation on Windows and Linux
+- [ ] Correct fixed-height chrome/content layout across window resizing
+- [ ] Browser shortcuts while focus is inside website content
+- [ ] Popup-to-tab handling and full download manager UI
+- [ ] Better navigation errors, crash recovery, and accessibility tests
+- [ ] Review WebView IPC boundary and per-site permission prompts
 
-## Phase 0 — decisions (prerequisite)
-- [x] Target Windows x64 and Linux x86_64 recorded from project direction.
-- [x] Rust-owned shell and maintained-engine boundary recorded.
-- [ ] Compare system WebView, bundled maintained integration, and engine fork (fork excluded for MVP).
-- [ ] Approve a backend per target OS after patch cadence, isolation, licensing, accessibility, GPU recovery, package size, and release-control review.
-- [ ] Approve product/data-flow inventory, supported OS minimums, and legal/license review.
+## Browser foundation
+- [ ] Per-profile storage isolation and explicit private-session lifecycle
+- [ ] Shell-owned origin-scoped camera, microphone, location, notification, and clipboard prompts
+- [ ] Versioned, validated settings and atomic persistence
+- [ ] Signed update metadata, package integrity, freshness/rollback checks
 
-## Phase 1 — shell prototype (current)
-- [ ] Desktop window and browser-owned controls: address field, back, forward, reload/stop, loading state, tabs, new/close.
-- [x] Platform-independent typed navigation states and command/event boundary scaffold.
-- [ ] Concrete engine adapter: create view, navigate, stop, reload, observe state.
-- [ ] Per-tab navigation generations; reject stale callbacks.
-- [ ] Reject unsupported schemes and explicitly mediate external protocols.
-- [ ] Test HTTPS, redirects, long titles, popup attempts, slow/offline failures, and renderer termination.
-- [ ] Keyboard-only and accessibility checks.
+## Core browser
+- [ ] History search/clear, full bookmarks manager, download manager
+- [ ] Search provider settings, home/new-tab page, themes, accessibility
+- [ ] Optional local content blocking with verified list updates
 
-## Phase 2 — private foundation
-- [ ] Separate regular/private storage partitions and ephemeral private data.
-- [ ] Shell-owned origin-scoped permission prompts and revocation.
-- [ ] Versioned, validated, atomic settings storage.
-- [ ] Signed update metadata, package integrity, freshness/rollback checks, recovery.
+## Later
+- [ ] Extension API only after isolation, verification, permission, and abuse controls
+- [ ] Sync only after a privacy and account design review
+- [ ] Windows/Linux beta hardening, reproducible releases, and support process
 
-## Phase 3 — core browser
-- [ ] Bookmarks, history controls, downloads, session behavior, themes, and baseline search.
-- [ ] Local-first browsing; no account requirement or optional telemetry by default.
-
-## Phase 4 — content blocking
-- [ ] Select a maintained filter engine and licensed lists.
-- [ ] Local request evaluation, visible per-tab status, temporary site exceptions, verified list updates and rollback.
-
-## Phase 5 — extensions (deferred)
-- [ ] Only after API matrix, isolation, package verification, permissions, abuse handling, and independent tests pass.
-
-## Phase 6 — beta hardening
-- [ ] Windows/Linux test matrix, crash/update/navigation/accessibility tests, opt-in feedback, defect triage, evidence package.
-
-## Release gates
-No public release until engine/platform decisions, security and privacy review, accessibility, compatibility, update verification, and support evidence are approved. Prototype builds are not security releases.
+A feature is done only after tests pass on both target operating systems. A development build is not a production security release.
