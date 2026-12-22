@@ -6,7 +6,7 @@ use std::{
 };
 use tauri::{
     AppHandle, Emitter, Manager, State, Wry,
-    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, WebviewBuilder},
+    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, Webview, WebviewBuilder},
     window::Window,
     LogicalPosition, LogicalSize, WebviewUrl,
 };
@@ -32,10 +32,19 @@ struct BrowserState {
 
 type SharedState = Arc<Mutex<BrowserState>>;
 
+fn ensure_chrome(webview: &Webview<Wry>) -> Result<(), String> {
+    if webview.label() == "chrome" { Ok(()) } else { Err("Browser controls are available only to RUSSER chrome.".into()) }
+}
+
 fn web_url(input: &str) -> Result<Url, String> {
     let input = input.trim();
     if input.is_empty() {
         return Err("Enter a web address.".into());
+    }
+    if input.chars().any(char::is_whitespace) {
+        let mut search = Url::parse("https://duckduckgo.com/").map_err(|e| e.to_string())?;
+        search.query_pairs_mut().append_pair("q", input);
+        return Ok(search);
     }
     let candidate = if input.contains("://") { input.to_owned() } else { format!("https://{input}") };
     let url = Url::parse(&candidate).map_err(|_| "That address is not valid.".to_string())?;
@@ -109,12 +118,14 @@ fn content_bounds(window: &Window) -> (LogicalPosition<f64>, LogicalSize<f64>) {
 }
 
 #[tauri::command]
-fn list_tabs(state: State<'_, SharedState>) -> Vec<TabInfo> {
-    state.lock().map(|s| s.tabs.clone()).unwrap_or_default()
+fn list_tabs(webview: Webview<Wry>, state: State<'_, SharedState>) -> Result<Vec<TabInfo>, String> {
+    ensure_chrome(&webview)?;
+    Ok(state.lock().map(|s| s.tabs.clone()).unwrap_or_default())
 }
 
 #[tauri::command]
-async fn navigate(app: AppHandle, state: State<'_, SharedState>, tab_id: String, address: String) -> Result<(), String> {
+async fn navigate(webview: Webview<Wry>, app: AppHandle, state: State<'_, SharedState>, tab_id: String, address: String) -> Result<(), String> {
+    ensure_chrome(&webview)?;
     let url = web_url(&address)?;
     let view = app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?;
     view.navigate(url.clone()).map_err(|e| e.to_string())?;
@@ -128,11 +139,13 @@ async fn navigate(app: AppHandle, state: State<'_, SharedState>, tab_id: String,
 
 #[tauri::command]
 async fn create_tab(
+    caller: Webview<Wry>,
     window: Window,
     app: AppHandle,
     state: State<'_, SharedState>,
     address: Option<String>,
 ) -> Result<Vec<TabInfo>, String> {
+    ensure_chrome(&caller)?;
     let url = web_url(address.as_deref().unwrap_or(INITIAL_URL))?;
     let (id, label) = {
         let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
@@ -160,7 +173,8 @@ async fn create_tab(
 }
 
 #[tauri::command]
-async fn switch_tab(app: AppHandle, state: State<'_, SharedState>, tab_id: String) -> Result<Vec<TabInfo>, String> {
+async fn switch_tab(caller: Webview<Wry>, app: AppHandle, state: State<'_, SharedState>, tab_id: String) -> Result<Vec<TabInfo>, String> {
+    ensure_chrome(&caller)?;
     let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
     if !browser.tabs.iter().any(|tab| tab.id == tab_id) { return Err("That tab no longer exists.".into()); }
     browser.active = tab_id.clone();
@@ -176,7 +190,8 @@ async fn switch_tab(app: AppHandle, state: State<'_, SharedState>, tab_id: Strin
 }
 
 #[tauri::command]
-async fn close_tab(app: AppHandle, state: State<'_, SharedState>, tab_id: String) -> Result<Vec<TabInfo>, String> {
+async fn close_tab(caller: Webview<Wry>, app: AppHandle, state: State<'_, SharedState>, tab_id: String) -> Result<Vec<TabInfo>, String> {
+    ensure_chrome(&caller)?;
     let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
     if browser.tabs.len() <= 1 { return Err("Keep at least one tab open.".into()); }
     let index = browser.tabs.iter().position(|tab| tab.id == tab_id).ok_or("Tab no longer exists.")?;
@@ -199,24 +214,29 @@ async fn close_tab(app: AppHandle, state: State<'_, SharedState>, tab_id: String
 }
 
 #[tauri::command]
-async fn go_back(app: AppHandle, tab_id: String) -> Result<(), String> {
+async fn go_back(caller: Webview<Wry>, app: AppHandle, tab_id: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
     app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.eval("history.back()").map_err(|e| e.to_string())
 }
 #[tauri::command]
-async fn go_forward(app: AppHandle, tab_id: String) -> Result<(), String> {
+async fn go_forward(caller: Webview<Wry>, app: AppHandle, tab_id: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
     app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.eval("history.forward()").map_err(|e| e.to_string())
 }
 #[tauri::command]
-async fn reload_tab(app: AppHandle, tab_id: String) -> Result<(), String> {
+async fn reload_tab(caller: Webview<Wry>, app: AppHandle, tab_id: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
     app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.reload().map_err(|e| e.to_string())
 }
 #[tauri::command]
-async fn stop_tab(app: AppHandle, tab_id: String) -> Result<(), String> {
+async fn stop_tab(caller: Webview<Wry>, app: AppHandle, tab_id: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
     app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab no longer exists.")?.eval("window.stop()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn save_bookmark(app: AppHandle, address: String, title: String) -> Result<(), String> {
+fn save_bookmark(caller: Webview<Wry>, app: AppHandle, address: String, title: String) -> Result<(), String> {
+    ensure_chrome(&caller)?;
     let url = web_url(&address)?;
     let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("bookmarks.json");
     let mut items: Vec<(String, String)> = read_json(&path);
@@ -224,8 +244,9 @@ fn save_bookmark(app: AppHandle, address: String, title: String) -> Result<(), S
     write_json(&path, &items)
 }
 #[tauri::command]
-fn list_bookmarks(app: AppHandle) -> Vec<(String, String)> {
-    app.path().app_data_dir().map(|dir| read_json(&dir.join("bookmarks.json"))).unwrap_or_default()
+fn list_bookmarks(caller: Webview<Wry>, app: AppHandle) -> Result<Vec<(String, String)>, String> {
+    ensure_chrome(&caller)?;
+    Ok(app.path().app_data_dir().map(|dir| read_json(&dir.join("bookmarks.json"))).unwrap_or_default())
 }
 
 fn read_json<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
@@ -237,6 +258,8 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     let temp = path.with_extension("json.tmp");
     let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
     std::fs::write(&temp, bytes).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    if path.exists() { std::fs::remove_file(path).map_err(|e| e.to_string())?; }
     std::fs::rename(temp, path).map_err(|e| e.to_string())
 }
 
