@@ -24,13 +24,6 @@ struct TabInfo {
     active: bool,
 }
 
-#[derive(Clone, Serialize)]
-struct DownloadInfo {
-    url: String,
-    path: String,
-    success: bool,
-}
-
 #[derive(Clone, Serialize, Deserialize)]
 struct HistoryEntry {
     title: String,
@@ -46,10 +39,8 @@ impl Default for BrowserSettings {
     fn default() -> Self { Self { home_page: "https://duckduckgo.com/".into() } }
 }
 
-#[derive(Default)]
 struct BrowserState {
     tabs: Vec<TabInfo>,
-    active: String,
     next_id: u64,
 }
 
@@ -185,11 +176,7 @@ fn tab_builder(
                     *destination = downloads.join(format!("{stamp}-{safe_name}"));
                 }
                 DownloadEvent::Finished { url, path, success } => {
-                    let _ = download_app.emit("russer://download-finished", DownloadInfo {
-                        url: url.to_string(),
-                        path: path.as_ref().map(|p| p.display().to_string()).unwrap_or_default(),
-                        success,
-                    });
+                    let _ = download_app.emit("russer://download-finished", success);
                 }
                 _ => {}
             }
@@ -265,7 +252,6 @@ async fn create_tab(
     let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
     for tab in &mut browser.tabs { tab.active = false; }
     browser.tabs.push(TabInfo { id: id.clone(), title: url.host_str().unwrap_or("New tab").to_owned(), url: url.to_string(), active: true });
-    browser.active = id;
     let tabs = browser.tabs.clone();
     drop(browser);
     for tab in &tabs {
@@ -281,7 +267,6 @@ async fn switch_tab(caller: Webview<Wry>, app: AppHandle, state: State<'_, Share
     ensure_chrome(&caller)?;
     let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
     if !browser.tabs.iter().any(|tab| tab.id == tab_id) { return Err("That tab no longer exists.".into()); }
-    browser.active = tab_id.clone();
     for tab in &mut browser.tabs { tab.active = tab.id == tab_id; }
     let tabs = browser.tabs.clone();
     drop(browser);
@@ -299,12 +284,12 @@ async fn close_tab(caller: Webview<Wry>, app: AppHandle, state: State<'_, Shared
     let mut browser = state.lock().map_err(|_| "Browser state unavailable.")?;
     if browser.tabs.len() <= 1 { return Err("Keep at least one tab open.".into()); }
     let index = browser.tabs.iter().position(|tab| tab.id == tab_id).ok_or("Tab no longer exists.")?;
+    let was_active = browser.tabs[index].active;
     let view = app.get_webview(&format!("tab-{tab_id}")).ok_or("Tab view no longer exists.")?;
     view.close().map_err(|e| e.to_string())?;
     browser.tabs.remove(index);
-    if browser.active == tab_id {
+    if was_active {
         let next = browser.tabs[index.min(browser.tabs.len() - 1)].id.clone();
-        browser.active = next.clone();
         for tab in &mut browser.tabs { tab.active = tab.id == next; }
     }
     let tabs = browser.tabs.clone();
@@ -406,7 +391,7 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
 
 fn main() {
     let state: SharedState = Arc::new(Mutex::new(BrowserState {
-        next_id: 1, active: "1".into(),
+        next_id: 1,
         tabs: vec![TabInfo { id: "1".into(), title: "Example".into(), url: INITIAL_URL.into(), active: true }],
     }));
 
