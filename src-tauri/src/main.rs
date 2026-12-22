@@ -121,22 +121,27 @@ fn tab_builder(
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_permission_request(|_, _| PermissionResponse::Deny)
         .on_page_load(move |_, payload| {
-            if payload.event() == PageLoadEvent::Finished {
-                let (url, title) = if let Ok(mut browser) = page_state.lock() {
-                    if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == page_id) {
-                        tab.url = payload.url().to_string();
-                        (tab.url.clone(), tab.title.clone())
-                    } else { (payload.url().to_string(), payload.url().host_str().unwrap_or("Website").to_owned()) }
-                } else { (payload.url().to_string(), "Website".to_owned()) };
-                let mut history: Vec<HistoryEntry> = read_json(&history_path);
-                if history.first().map(|entry| entry.url.as_str()) != Some(url.as_str()) {
-                    history.insert(0, HistoryEntry {
-                        title, url, visited_at: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
-                    });
-                    history.truncate(500);
-                    let _ = write_json(&history_path, &history);
+            match payload.event() {
+                PageLoadEvent::Started => {
+                    let _ = page_app.emit("russer://loading", page_id.clone());
                 }
-                let _ = page_app.emit("russer://page-loaded", page_id.clone());
+                PageLoadEvent::Finished => {
+                    let (url, title) = if let Ok(mut browser) = page_state.lock() {
+                        if let Some(tab) = browser.tabs.iter_mut().find(|tab| tab.id == page_id) {
+                            tab.url = payload.url().to_string();
+                            (tab.url.clone(), tab.title.clone())
+                        } else { (payload.url().to_string(), payload.url().host_str().unwrap_or("Website").to_owned()) }
+                    } else { (payload.url().to_string(), "Website".to_owned()) };
+                    let mut history: Vec<HistoryEntry> = read_json(&history_path);
+                    if history.first().map(|entry| entry.url.as_str()) != Some(url.as_str()) {
+                        history.insert(0, HistoryEntry {
+                            title, url, visited_at: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
+                        });
+                        history.truncate(500);
+                        let _ = write_json(&history_path, &history);
+                    }
+                    let _ = page_app.emit("russer://page-loaded", page_id.clone());
+                }
             }
         })
         .on_document_title_changed(move |_, title| {
