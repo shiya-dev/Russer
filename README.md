@@ -13,6 +13,7 @@ RUSSER is a Rust-owned desktop browser for Windows x64 and Linux x86_64. It uses
 - Popup windows denied; unsupported top-level URL schemes rejected
 - Privileged Rust commands reject calls from website webviews
 - Fixed-height chrome with responsive content bounds
+- Ctrl+L focuses the address bar even when a website has focus
 
 **Compilation and runtime validation are still pending.** The repository does not yet claim production-grade browser security or complete feature parity between Windows WebView2 and Linux WebKitGTK.
 
