@@ -79,6 +79,22 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ee7d6;outline-offse
 .start-note{font-size:10px;color:#8ea4b8}
 #panel.start-panel{top:122px;left:50%;right:auto;transform:translateX(-50%);width:min(700px,calc(100vw - 28px));height:370px}
 @media(max-width:520px){#panel{right:6px;width:calc(100vw - 12px)}#panel-head{padding-left:11px}#panel.start-panel{left:6px;right:6px;transform:none;width:auto;height:370px}.start-links{grid-template-columns:1fr}.start-layout{padding:11px 12px}}
+
+/* The start surface owns the complete page area while retaining browser chrome. */
+#panel.start-panel{top:112px;left:0;right:0;transform:none;width:100%;height:calc(100vh - 112px);border:0;border-top:1px solid #26384b;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 0%,#172b3b 0%,#0b1018 62%)}
+#panel.start-panel #panel-head{max-width:900px;width:100%;margin:0 auto;border-bottom:0;padding:18px 24px 8px}
+#panel.start-panel #panel-body{width:100%;padding:34px 28px 56px;overflow:auto}
+#panel.start-panel .start-layout{width:min(760px,100%);margin:0 auto;padding:18px 0 48px;gap:22px}
+#panel.start-panel .start-brand{font-size:clamp(30px,5vw,46px);letter-spacing:-.055em}
+#panel.start-panel .start-copy{font-size:13px}
+#panel.start-panel .start-form .panel-input{height:52px;font-size:14px}
+#panel.start-panel .start-form .panel-action{height:52px;padding:0 24px}
+#panel.start-panel .start-section-title{font-size:11px}
+#panel.start-panel .start-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+#panel.start-panel .start-links .panel-row{min-height:54px;padding:8px 4px}
+#panel.start-panel .panel-row-title{font-size:13px}
+#panel.start-panel .panel-row-meta{font-size:11px}
+@media(max-width:600px){#panel.start-panel #panel-head{padding:12px 14px 4px}#panel.start-panel #panel-body{padding:22px 18px 40px}#panel.start-panel .start-layout{gap:18px}#panel.start-panel .start-links{grid-template-columns:1fr}}
 </style></head>
 <body>
 <div id="tabs" role="tablist" aria-label="Browser tabs"><div id="tab-list"></div><button id="newtab" title="New tab" aria-label="New tab">+</button></div>
@@ -112,8 +128,8 @@ function emptyState(title,detail){const wrap=document.createElement("div");wrap.
 function panelRow(title,meta,onOpen,actionLabel,onAction,target=$("panel-body")){const row=document.createElement("div");row.className="panel-row";const main=document.createElement("button");main.type="button";main.className="panel-row-main";const name=document.createElement("span");name.className="panel-row-title";name.textContent=title;const info=document.createElement("span");info.className="panel-row-meta";info.textContent=meta;main.append(name,info);main.onclick=onOpen;row.append(main);if(actionLabel){const action=document.createElement("button");action.type="button";action.className="panel-row-action";action.textContent=actionLabel;action.onclick=onAction;row.append(action)}target.append(row)}
 function dateLabel(seconds){if(!seconds)return "Date unavailable";return new Date(seconds*1000).toLocaleString()}
 function basename(path){return String(path||"Download").split(/[\\/]/).pop()||"Download"}
-async function closePanel(){if(!$("panel").hidden){const wasFind=panelKind==="find";$("panel").classList.remove("start-panel");$("panel").hidden=true;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();panelKind=null;if(wasFind&&active())invoke("clear_find",{tabId:activeId}).catch(()=>{});try{await invoke("set_chrome_panel",{expanded:false})}catch(e){notify(String(e))}}}
-async function openPanel(kind){if(panelKind===kind){await closePanel();return}panelKind=kind;try{await invoke("set_chrome_panel",{expanded:true});$("panel").classList.toggle("start-panel",kind==="start");$("panel").hidden=false;$("panel-close").focus();await renderPanel()}catch(e){$("panel").hidden=true;$("panel").classList.remove("start-panel");panelKind=null;notify(String(e))}}
+async function closePanel(){if(!$("panel").hidden){const wasFind=panelKind==="find";$("panel").classList.remove("start-panel");$("panel").hidden=true;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();panelKind=null;if(wasFind&&active())invoke("clear_find",{tabId:activeId}).catch(()=>{});try{await invoke("set_chrome_panel",{mode:"normal"})}catch(e){notify(String(e))}}}
+async function openPanel(kind){if(panelKind===kind){await closePanel();return}panelKind=kind;try{await invoke("set_chrome_panel",{mode:kind==="start"?"start":"panel"});$("panel").classList.toggle("start-panel",kind==="start");$("panel").hidden=false;$("panel-close").focus();await renderPanel()}catch(e){$("panel").hidden=true;$("panel").classList.remove("start-panel");panelKind=null;notify(String(e))}}
 async function renderPanel(){const kind=panelKind;$("panel-body").replaceChildren();$("panel-body").className=kind==="start"?"start-layout":"";$("panel-actions").replaceChildren();const labels={bookmarks:"Bookmarks",history:"Browsing history",downloads:"Downloads",settings:"Settings",find:"Find on page",start:"New tab"};$("panel-title").textContent=labels[kind]||"RUSSER";
 if(kind==="start"){
 const intro=document.createElement("div");intro.className="start-intro";
