@@ -19,6 +19,8 @@
 - [x] Expandable bookmark, history, download, settings, and Find panels inside the browser chrome
 - [x] Non-blocking manager controls with empty states, open/remove actions, clear-history/download-list actions, and homepage editing
 - [x] Keyboard focus and Escape handling for browser panels; no blocking JavaScript prompts in desktop chrome
+- [x] Branded RUSSER new-tab start surface with website address entry, recent pages, and saved bookmarks
+- [x] Explicit search-not-ready copy on the start surface; no third-party search fallback
 - [ ] Compile and runtime validation on Windows and Linux
 - [x] Page-focused Ctrl+L and Ctrl+F shortcuts; toolbar shortcuts for tabs, bookmarks, history, downloads, reload, and close
 - [ ] Popup-to-tab handling and full download manager
@@ -46,7 +48,7 @@
 
 ## Core browser
 - [ ] Full history and bookmarks managers, download manager
-- [ ] Search provider settings, polished home/new-tab page, themes, accessibility
+- [ ] Search provider settings, full-screen browser-owned home/new-tab page, themes, accessibility
 - [ ] Optional local content blocking with verified list updates
 
 ## Later
