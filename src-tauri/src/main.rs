@@ -14,7 +14,7 @@ use tauri::{
 use url::Url;
 
 const CHROME_HEIGHT: f64 = 112.0;
-const EXPANDED_CHROME_HEIGHT: f64 = 392.0;
+const EXPANDED_CHROME_HEIGHT: f64 = 520.0;
 const INITIAL_URL: &str = "https://example.com";
 
 #[derive(Clone, Serialize)]
