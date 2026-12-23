@@ -65,7 +65,20 @@ button:focus-visible,input:focus-visible{outline:2px solid #8ee7d6;outline-offse
 .panel-form-actions{display:flex;gap:7px;align-items:center}
 .panel-search-row{display:flex;gap:7px;padding:12px 8px}
 .panel-search-row .panel-input{flex:1}
-@media(max-width:520px){#panel{right:6px;width:calc(100vw - 12px)}#panel-head{padding-left:11px}}
+.start-layout{padding:14px 16px 18px;display:flex;flex-direction:column;gap:13px}
+.start-intro{display:flex;flex-direction:column;gap:3px}
+.start-brand{font-size:20px;line-height:1.2;font-weight:720;letter-spacing:-.035em;color:#f0f7fc}
+.start-copy{font-size:11px;color:#9fb3c5}
+.start-form{display:flex;gap:8px}
+.start-form .panel-input{height:42px;font-size:13px}
+.start-form .panel-action{height:42px;padding:0 17px}
+.start-section{display:flex;flex-direction:column;gap:5px;min-width:0}
+.start-section-title{font-size:10px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;color:#90a8bb}
+.start-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.start-links .panel-row{min-width:0;min-height:42px;padding:4px 2px}
+.start-note{font-size:10px;color:#8ea4b8}
+#panel.start-panel{top:122px;left:50%;right:auto;transform:translateX(-50%);width:min(700px,calc(100vw - 28px));height:370px}
+@media(max-width:520px){#panel{right:6px;width:calc(100vw - 12px)}#panel-head{padding-left:11px}#panel.start-panel{left:6px;right:6px;transform:none;width:auto;height:370px}.start-links{grid-template-columns:1fr}.start-layout{padding:11px 12px}}
 </style></head>
 <body>
 <div id="tabs" role="tablist" aria-label="Browser tabs"><div id="tab-list"></div><button id="newtab" title="New tab" aria-label="New tab">+</button></div>
@@ -99,9 +112,28 @@ function emptyState(title,detail){const wrap=document.createElement("div");wrap.
 function panelRow(title,meta,onOpen,actionLabel,onAction){const row=document.createElement("div");row.className="panel-row";const main=document.createElement("button");main.type="button";main.className="panel-row-main";const name=document.createElement("span");name.className="panel-row-title";name.textContent=title;const info=document.createElement("span");info.className="panel-row-meta";info.textContent=meta;main.append(name,info);main.onclick=onOpen;row.append(main);if(actionLabel){const action=document.createElement("button");action.type="button";action.className="panel-row-action";action.textContent=actionLabel;action.onclick=onAction;row.append(action)}$("panel-body").append(row)}
 function dateLabel(seconds){if(!seconds)return "Date unavailable";return new Date(seconds*1000).toLocaleString()}
 function basename(path){return String(path||"Download").split(/[\\/]/).pop()||"Download"}
-async function closePanel(){if(!$("panel").hidden){const wasFind=panelKind==="find";$("panel").hidden=true;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();panelKind=null;if(wasFind&&active())invoke("clear_find",{tabId:activeId}).catch(()=>{});try{await invoke("set_chrome_panel",{expanded:false})}catch(e){notify(String(e))}}}
-async function openPanel(kind){if(panelKind===kind){await closePanel();return}panelKind=kind;try{await invoke("set_chrome_panel",{expanded:true});$("panel").hidden=false;$("panel-close").focus();await renderPanel()}catch(e){$("panel").hidden=true;panelKind=null;notify(String(e))}}
-async function renderPanel(){const kind=panelKind;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();const labels={bookmarks:"Bookmarks",history:"Browsing history",downloads:"Downloads",settings:"Settings",find:"Find on page"};$("panel-title").textContent=labels[kind]||"RUSSER";
+async function closePanel(){if(!$("panel").hidden){const wasFind=panelKind==="find";$("panel").classList.remove("start-panel");$("panel").hidden=true;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();panelKind=null;if(wasFind&&active())invoke("clear_find",{tabId:activeId}).catch(()=>{});try{await invoke("set_chrome_panel",{expanded:false})}catch(e){notify(String(e))}}}
+async function openPanel(kind){if(panelKind===kind){await closePanel();return}panelKind=kind;try{await invoke("set_chrome_panel",{expanded:true});$("panel").classList.toggle("start-panel",kind==="start");$("panel").hidden=false;$("panel-close").focus();await renderPanel()}catch(e){$("panel").hidden=true;$("panel").classList.remove("start-panel");panelKind=null;notify(String(e))}}
+async function renderPanel(){const kind=panelKind;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();const labels={bookmarks:"Bookmarks",history:"Browsing history",downloads:"Downloads",settings:"Settings",find:"Find on page",start:"New tab"};$("panel-title").textContent=labels[kind]||"RUSSER";
+if(kind==="start"){
+$("panel-body").className="start-layout";
+const intro=document.createElement("div");intro.className="start-intro";
+const brand=document.createElement("div");brand.className="start-brand";brand.textContent="RUSSER";
+const copy=document.createElement("div");copy.className="start-copy";copy.textContent="A calmer place to begin browsing.";
+intro.append(brand,copy);
+const form=document.createElement("form");form.className="start-form";
+const input=document.createElement("input");input.className="panel-input";input.type="text";input.placeholder="Enter a website address";input.setAttribute("aria-label","Website address");input.autocomplete="url";
+const open=document.createElement("button");open.className="panel-action primary";open.type="submit";open.textContent="Open";
+form.append(input,open);form.onsubmit=async e=>{e.preventDefault();const value=input.value.trim();if(!value)return;await navigateTo(value)};
+const note=document.createElement("div");note.className="start-note";note.textContent="RUSSER Search is being built. Website navigation is available; search will arrive with the native index.";
+const recent=document.createElement("div");recent.className="start-section";const recentTitle=document.createElement("div");recentTitle.className="start-section-title";recentTitle.textContent="Recently visited";const recentLinks=document.createElement("div");recentLinks.className="start-links";recent.append(recentTitle,recentLinks);
+const saved=document.createElement("div");saved.className="start-section";const savedTitle=document.createElement("div");savedTitle.className="start-section-title";savedTitle.textContent="Bookmarks";const savedLinks=document.createElement("div");savedLinks.className="start-links";saved.append(savedTitle,savedLinks);
+$("panel-body").append(intro,form,note,recent,saved);
+const history=await invoke("list_history");history.slice(0,4).forEach(item=>panelRow(item.title||item.url,item.url,()=>navigateTo(item.url),null,null));
+if(!history.length){const hint=document.createElement("div");hint.className="start-note";hint.textContent="Your recent pages will appear here.";recentLinks.append(hint)}
+const bookmarks=await invoke("list_bookmarks");bookmarks.slice(-4).reverse().forEach(item=>panelRow(item[1]||item[0],item[0],()=>navigateTo(item[0]),null,null));
+if(!bookmarks.length){const hint=document.createElement("div");hint.className="start-note";hint.textContent="Pages you save will appear here.";savedLinks.append(hint)}
+input.focus();return}
 if(kind==="bookmarks"){const items=await invoke("list_bookmarks");if(!items.length){emptyState("No bookmarks yet","Save a page with the star button and it will appear here.");return}items.slice().reverse().forEach(item=>{const url=item[0],title=item[1]||url;panelRow(title,url,()=>navigateTo(url),"Remove",async()=>{try{await invoke("remove_bookmark",{address:url});notify("Bookmark removed");await renderPanel()}catch(e){notify(String(e))}})});return}
 if(kind==="history"){panelAction("Clear history",async()=>{try{await invoke("clear_history");notify("History cleared");await renderPanel()}catch(e){notify(String(e))}});const items=await invoke("list_history");if(!items.length){emptyState("No browsing history","Pages you visit will appear here.");return}items.slice(0,100).forEach(item=>panelRow(item.title||item.url,item.url+" · "+dateLabel(item.visited_at),()=>navigateTo(item.url)));return}
 if(kind==="downloads"){panelAction("Open folder",async()=>{try{await invoke("open_downloads")}catch(e){notify(String(e))}});panelAction("Clear list",async()=>{try{await invoke("clear_downloads");notify("Download list cleared");await renderPanel()}catch(e){notify(String(e))}});const items=await invoke("list_downloads");if(!items.length){emptyState("No downloads yet","Completed and failed downloads will be listed here.");return}items.slice(0,100).forEach(item=>{const filename=basename(item.path);const status=item.success?"Completed":"Download failed";panelRow(filename,status+" · "+dateLabel(item.finished_at),()=>invoke("open_downloads").catch(e=>notify(String(e))),"Folder",async()=>{try{await invoke("open_downloads")}catch(e){notify(String(e))}})});return}
@@ -109,7 +141,7 @@ if(kind==="settings"){const settings=await invoke("get_settings");const form=doc
 if(kind==="find"){const row=document.createElement("div");row.className="panel-search-row";const input=document.createElement("input");input.className="panel-input";input.id="find-input";input.placeholder="Find text on this page";input.setAttribute("aria-label","Find text on this page");const previous=actionButton("Previous",()=>findText(true));const next=actionButton("Next",()=>findText(false),true);row.append(input,previous,next);$("panel-body").append(row);input.addEventListener("keydown",e=>{if(e.key==="Enter")findText(e.shiftKey)});input.focus();return}}
 async function findText(backwards){const input=$("find-input");if(!input||!input.value.trim())return;try{await invoke("find_in_page",{tabId:activeId,query:input.value,backwards});notify("Finding text…")}catch(e){notify(String(e))}}
 $("go").onclick=navigate;$("address").onkeydown=e=>{if(e.key==="Enter")navigate()};$("address").setAttribute("aria-label","Address and search");$("address").onfocus=()=>$("address").select();
-$("newtab").onclick=async()=>{try{tabs=await invoke("create_tab",{address:null});activeId=tabs.find(t=>t.active)?.id||tabs[0]?.id;render();sync();$("address").focus()}catch(e){notify(String(e))}};
+$("newtab").onclick=async()=>{try{tabs=await invoke("create_tab",{address:null});activeId=tabs.find(t=>t.active)?.id||tabs[0]?.id;render();sync();await openPanel("start")}catch(e){notify(String(e))}};
 $("back").onclick=()=>active()&&invoke("go_back",{tabId:activeId});$("forward").onclick=()=>active()&&invoke("go_forward",{tabId:activeId});$("home").onclick=async()=>{try{const s=await invoke("get_settings");navigateTo(s.home_page)}catch(e){notify(String(e))}};$("reload").onclick=()=>active()&&invoke("reload_tab",{tabId:activeId});$("stop").onclick=()=>active()&&invoke("stop_tab",{tabId:activeId});
 $("bookmark").onclick=async()=>{const t=active();if(t)try{await invoke("save_bookmark",{address:t.url,title:t.title});notify("Bookmark saved")}catch(e){notify(String(e))}};
 $("bookmarks").onclick=()=>openPanel("bookmarks");$("history").onclick=()=>openPanel("history");$("downloads").onclick=()=>openPanel("downloads");$("settings").onclick=()=>openPanel("settings");$("panel-close").onclick=closePanel;
