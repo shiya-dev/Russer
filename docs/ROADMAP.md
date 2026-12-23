@@ -20,6 +20,7 @@
 - [x] Non-blocking manager controls with empty states, open/remove actions, clear-history/download-list actions, and homepage editing
 - [x] Keyboard focus and Escape handling for browser panels; no blocking JavaScript prompts in desktop chrome
 - [x] Branded RUSSER new-tab start surface with website address entry, recent pages, and saved bookmarks
+- [x] Browser-owned full-content-area new-tab surface; website tabs are moved out of view and restored when the surface closes
 - [x] Explicit search-not-ready copy on the start surface; no third-party search fallback
 - [ ] Compile and runtime validation on Windows and Linux
 - [x] Page-focused Ctrl+L and Ctrl+F shortcuts; toolbar shortcuts for tabs, bookmarks, history, downloads, reload, and close
