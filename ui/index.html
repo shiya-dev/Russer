@@ -114,9 +114,8 @@ function dateLabel(seconds){if(!seconds)return "Date unavailable";return new Dat
 function basename(path){return String(path||"Download").split(/[\\/]/).pop()||"Download"}
 async function closePanel(){if(!$("panel").hidden){const wasFind=panelKind==="find";$("panel").classList.remove("start-panel");$("panel").hidden=true;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();panelKind=null;if(wasFind&&active())invoke("clear_find",{tabId:activeId}).catch(()=>{});try{await invoke("set_chrome_panel",{expanded:false})}catch(e){notify(String(e))}}}
 async function openPanel(kind){if(panelKind===kind){await closePanel();return}panelKind=kind;try{await invoke("set_chrome_panel",{expanded:true});$("panel").classList.toggle("start-panel",kind==="start");$("panel").hidden=false;$("panel-close").focus();await renderPanel()}catch(e){$("panel").hidden=true;$("panel").classList.remove("start-panel");panelKind=null;notify(String(e))}}
-async function renderPanel(){const kind=panelKind;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();const labels={bookmarks:"Bookmarks",history:"Browsing history",downloads:"Downloads",settings:"Settings",find:"Find on page",start:"New tab"};$("panel-title").textContent=labels[kind]||"RUSSER";
+async function renderPanel(){const kind=panelKind;$("panel-body").replaceChildren();$("panel-body").className=kind==="start"?"start-layout":"";$("panel-actions").replaceChildren();const labels={bookmarks:"Bookmarks",history:"Browsing history",downloads:"Downloads",settings:"Settings",find:"Find on page",start:"New tab"};$("panel-title").textContent=labels[kind]||"RUSSER";
 if(kind==="start"){
-$("panel-body").className="start-layout";
 const intro=document.createElement("div");intro.className="start-intro";
 const brand=document.createElement("div");brand.className="start-brand";brand.textContent="RUSSER";
 const copy=document.createElement("div");copy.className="start-copy";copy.textContent="A calmer place to begin browsing.";
