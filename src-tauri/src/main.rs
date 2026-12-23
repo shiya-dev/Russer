@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
-    sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
+    sync::{atomic::{AtomicU8, Ordering}, Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
     process::Command,
 };
@@ -54,7 +54,11 @@ struct BrowserState {
 }
 
 type SharedState = Arc<Mutex<BrowserState>>;
-type ChromeLayoutState = Arc<AtomicBool>;
+type ChromeLayoutState = Arc<AtomicU8>;
+
+const LAYOUT_NORMAL: u8 = 0;
+const LAYOUT_PANEL: u8 = 1;
+const LAYOUT_START: u8 = 2;
 
 fn ensure_chrome(webview: &Webview<Wry>) -> Result<(), String> {
     if webview.label() == "chrome" { Ok(()) } else { Err("Browser controls are available only to RUSSER chrome.".into()) }
@@ -206,24 +210,32 @@ fn tab_builder(
         })
 }
 
-fn content_bounds(window: &Window, expanded: bool) -> (LogicalPosition<f64>, LogicalSize<f64>) {
+fn content_bounds(window: &Window, mode: u8) -> (LogicalPosition<f64>, LogicalSize<f64>) {
     let scale = window.scale_factor().unwrap_or(1.0);
     let size = window.inner_size().unwrap_or_default();
     let width = size.width as f64 / scale;
     let height = size.height as f64 / scale;
-    let chrome_height = if expanded { EXPANDED_CHROME_HEIGHT } else { CHROME_HEIGHT };
-    (LogicalPosition::new(0.0, chrome_height), LogicalSize::new(width, (height - chrome_height).max(100.0)))
+    let chrome_height = if mode == LAYOUT_NORMAL { CHROME_HEIGHT } else { EXPANDED_CHROME_HEIGHT };
+    if mode == LAYOUT_START {
+        (LogicalPosition::new(0.0, height), LogicalSize::new(width, 1.0))
+    } else {
+        (LogicalPosition::new(0.0, chrome_height), LogicalSize::new(width, (height - chrome_height).max(100.0)))
+    }
 }
 
-fn apply_window_layout(window: &Window, expanded: bool) {
+fn apply_window_layout(window: &Window, mode: u8) {
     if let (Ok(size), Ok(scale)) = (window.inner_size(), window.scale_factor()) {
         let width = size.width as f64 / scale;
         let height = size.height as f64 / scale;
-        let chrome_height = if expanded { EXPANDED_CHROME_HEIGHT } else { CHROME_HEIGHT };
+        let chrome_height = if mode == LAYOUT_NORMAL { CHROME_HEIGHT } else { EXPANDED_CHROME_HEIGHT };
         for view in window.webviews() {
             if view.label() == "chrome" {
                 let _ = view.set_position(LogicalPosition::new(0.0, 0.0));
-                let _ = view.set_size(LogicalSize::new(width, chrome_height));
+                let chrome_size = if mode == LAYOUT_START { height } else { chrome_height };
+                let _ = view.set_size(LogicalSize::new(width, chrome_size));
+            } else if mode == LAYOUT_START {
+                let _ = view.set_position(LogicalPosition::new(0.0, height));
+                let _ = view.set_size(LogicalSize::new(width, 1.0));
             } else {
                 let _ = view.set_position(LogicalPosition::new(0.0, chrome_height));
                 let _ = view.set_size(LogicalSize::new(width, (height - chrome_height).max(100.0)));
@@ -239,10 +251,16 @@ fn list_tabs(webview: Webview<Wry>, state: State<'_, SharedState>) -> Result<Vec
 }
 
 #[tauri::command]
-fn set_chrome_panel(caller: Webview<Wry>, window: Window, layout: State<'_, ChromeLayoutState>, expanded: bool) -> Result<(), String> {
+fn set_chrome_panel(caller: Webview<Wry>, window: Window, layout: State<'_, ChromeLayoutState>, mode: String) -> Result<(), String> {
     ensure_chrome(&caller)?;
-    layout.store(expanded, Ordering::SeqCst);
-    apply_window_layout(&window, expanded);
+    let mode = match mode.as_str() {
+        "normal" => LAYOUT_NORMAL,
+        "panel" => LAYOUT_PANEL,
+        "start" => LAYOUT_START,
+        _ => return Err("Unknown browser layout mode.".into()),
+    };
+    layout.store(mode, Ordering::SeqCst);
+    apply_window_layout(&window, mode);
     Ok(())
 }
 
@@ -499,7 +517,7 @@ fn main() {
         tabs: vec![TabInfo { id: "1".into(), title: "Example".into(), url: INITIAL_URL.into(), active: true }],
     }));
 
-    let chrome_layout: ChromeLayoutState = Arc::new(AtomicBool::new(false));
+    let chrome_layout: ChromeLayoutState = Arc::new(AtomicU8::new(LAYOUT_NORMAL));
 
     tauri::Builder::default()
         .manage(state.clone())
