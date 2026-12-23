@@ -1,42 +1,60 @@
 # RUSSER roadmap
 
-This roadmap follows the 200-page RUSSER specification. Phase labels describe intended work, not completed capabilities.
+## Functional browser MVP — active implementation
+- [x] Rust workspace and typed navigation contract
+- [x] Tauri 2 / Wry desktop runtime for Windows and Linux
+- [x] Local browser chrome separated from per-tab website webviews
+- [x] HTTP/HTTPS address navigation
+- [x] Removed hardcoded DuckDuckGo search and homepage fallback
+- [ ] RUSSER Search: local Rust full-text index, crawler, ranking, and results UI
+- [x] Multi-tab create, switch, close, and per-tab navigation
+- [x] Back, forward, reload, and stop controls
+- [x] Persistent bookmarks and recent browsing history with clear-history action
+- [x] Persistent homepage setting and Home control
+- [x] Download destination handling, completion notification, local download history, and downloads-folder shortcut
+- [x] Privileged Rust commands restricted to the trusted chrome webview
+- [x] Popup windows and site permission requests denied by default; unsupported top-level URL schemes rejected
+- [x] Resizable chrome region with responsive content bounds and expandable panel layout
+- [x] Ctrl+L focuses and selects the address bar from a website tab
+- [x] Expandable bookmark, history, download, settings, and Find panels inside the browser chrome
+- [x] Non-blocking manager controls with empty states, open/remove actions, clear-history/download-list actions, and homepage editing
+- [x] Keyboard focus and Escape handling for browser panels; no blocking JavaScript prompts in desktop chrome
+- [x] Branded RUSSER new-tab start surface with website address entry, recent pages, and saved bookmarks
+- [x] Browser-owned full-content-area new-tab surface; website tabs are moved out of view and restored when the surface closes
+- [x] Explicit search-not-ready copy on the start surface; no third-party search fallback
+- [ ] Compile and runtime validation on Windows and Linux
+- [x] Page-focused Ctrl+L and Ctrl+F shortcuts; toolbar shortcuts for tabs, bookmarks, history, downloads, reload, and close
+- [ ] Popup-to-tab handling and full download manager
+- [ ] Navigation error pages, renderer crash recovery, and accessibility tests
+- [ ] Independent review of IPC, permission mediation, and storage behavior
 
-## Phase 0 — decisions (prerequisite)
-- [x] Target Windows x64 and Linux x86_64 recorded from project direction.
-- [x] Rust-owned shell and maintained-engine boundary recorded.
-- [ ] Compare system WebView, bundled maintained integration, and engine fork (fork excluded for MVP).
-- [ ] Approve a backend per target OS after patch cadence, isolation, licensing, accessibility, GPU recovery, package size, and release-control review.
-- [ ] Approve product/data-flow inventory, supported OS minimums, and legal/license review.
+## Android edition
+- [x] Android-specific browser runtime and mobile-first UI using the native WebView
+- [x] Release configuration for ARM64 (`arm64-v8a`) and ARM32 (`armeabi-v7a`) APKs, plus a universal APK
+- [x] CI release signing and APK signature verification (verified in a previous successful run)
+- [x] Removed the Android DuckDuckGo fallback; search text waits for RUSSER Search integration
+- [ ] Android install, launch, navigation, tab, persistence, and lifecycle tests on both ABIs
 
-## Phase 1 — shell prototype (current)
-- [ ] Desktop window and browser-owned controls: address field, back, forward, reload/stop, loading state, tabs, new/close.
-- [x] Platform-independent typed navigation states and command/event boundary scaffold.
-- [ ] Concrete engine adapter: create view, navigate, stop, reload, observe state.
-- [ ] Per-tab navigation generations; reject stale callbacks.
-- [ ] Reject unsupported schemes and explicitly mediate external protocols.
-- [ ] Test HTTPS, redirects, long titles, popup attempts, slow/offline failures, and renderer termination.
-- [ ] Keyboard-only and accessibility checks.
+## RUSSER Search (native Rust)
+- [x] SQLite FTS5-backed local search index crate
+- [ ] HTML extraction and bounded crawler with robots.txt support
+- [ ] Browser-owned results page and address-bar integration
+- [ ] Crawl scheduling, index management, and privacy controls
 
-## Phase 2 — private foundation
-- [ ] Separate regular/private storage partitions and ephemeral private data.
-- [ ] Shell-owned origin-scoped permission prompts and revocation.
-- [ ] Versioned, validated, atomic settings storage.
-- [ ] Signed update metadata, package integrity, freshness/rollback checks, recovery.
+## Browser foundation
+- [ ] Per-profile storage isolation and explicit private-session lifecycle
+- [ ] Shell-owned origin-scoped camera, microphone, location, notification, and clipboard prompts
+- [ ] Versioned, validated settings and atomic persistence across platforms
+- [ ] Signed update metadata, package integrity, freshness/rollback checks
 
-## Phase 3 — core browser
-- [ ] Bookmarks, history controls, downloads, session behavior, themes, and baseline search.
-- [ ] Local-first browsing; no account requirement or optional telemetry by default.
+## Core browser
+- [ ] Full history and bookmarks managers, download manager
+- [ ] Search provider settings, full-screen browser-owned home/new-tab page, themes, accessibility
+- [ ] Optional local content blocking with verified list updates
 
-## Phase 4 — content blocking
-- [ ] Select a maintained filter engine and licensed lists.
-- [ ] Local request evaluation, visible per-tab status, temporary site exceptions, verified list updates and rollback.
+## Later
+- [ ] Extension API only after isolation, verification, permission, and abuse controls
+- [ ] Sync only after a privacy and account design review
+- [ ] Windows/Linux beta hardening, reproducible releases, and support process
 
-## Phase 5 — extensions (deferred)
-- [ ] Only after API matrix, isolation, package verification, permissions, abuse handling, and independent tests pass.
-
-## Phase 6 — beta hardening
-- [ ] Windows/Linux test matrix, crash/update/navigation/accessibility tests, opt-in feedback, defect triage, evidence package.
-
-## Release gates
-No public release until engine/platform decisions, security and privacy review, accessibility, compatibility, update verification, and support evidence are approved. Prototype builds are not security releases.
+A feature is done only after tests pass on both target operating systems. A development build is not a production security release.

@@ -3,13 +3,14 @@ resolver = "2"
 members = [
   "crates/russer-core",
   "crates/russer-engine",
-  "crates/russer-shell",
+  "crates/russer-search",
+  "src-tauri",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "GPL-3.0-only"
 repository = "https://github.com/shiya-dev/Russer"
 
 [workspace.lints.rust]

@@ -1,12 +1,11 @@
 [package]
-name = "russer-shell"
+name = "russer-search"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-russer-core = { path = "../russer-core" }
-russer-engine = { path = "../russer-engine" }
+rusqlite = { version = "0.32", features = ["bundled"] }
 
 [lints]
 workspace = true

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUSSER</title>
+<style>
+html,body{height:100%}
+:root{color-scheme:dark;font:13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;background:#0b1018;color:#e8edf5;--surface:#111a26;--surface-raised:#172332;--surface-hover:#202f40;--line:#2a3a4d;--muted:#9aabbd;--text:#edf4fb;--accent:#7dd8c5;--accent-strong:#a5f0df}
+*{box-sizing:border-box}
+body{margin:0;height:100%;min-height:112px;position:relative;overflow:hidden;background:#0b1018;color:var(--text);user-select:none}
+#tabs{height:43px;display:flex;align-items:end;gap:7px;padding:7px 12px 0;background:#0e1621;border-bottom:1px solid #253447}
+#tab-list{display:flex;gap:6px;min-width:0;overflow:hidden;flex:1}
+.tab{height:35px;min-width:112px;max-width:230px;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:#152131;color:#a9b9ca;cursor:pointer;white-space:nowrap;overflow:hidden;transition:background .16s ease,color .16s ease,border-color .16s ease}
+.tab:hover{background:#1b2a3a;color:#e6f0f8}
+.tab.active{background:#172536;color:#f4fbff;border-color:#30465b}
+.tab span{overflow:hidden;text-overflow:ellipsis;flex:1;font-weight:550}
+.close{width:23px;height:23px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#91a3b5;cursor:pointer;font-size:17px;line-height:1}
+.close:hover{background:#344456;color:#fff}
+#newtab{height:29px;width:31px;border:1px solid #2c4054;border-radius:8px;background:#172536;color:#b8d0df;font-size:19px;cursor:pointer;margin-bottom:3px;transition:background .16s ease,border-color .16s ease}
+#newtab:hover{background:#22374a;border-color:#45637b;color:#fff}
+#toolbar{height:69px;display:flex;align-items:center;gap:7px;padding:9px 13px 11px;background:#111a26}
+.nav{height:36px;min-width:36px;display:grid;place-items:center;border:1px solid #2b3c50;border-radius:9px;background:#172332;color:#c3d0dd;font-size:16px;cursor:pointer;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.nav:hover{background:#223448;border-color:#3b5871;color:#fff}.nav:active{background:#29445a}.nav svg{width:16px;height:16px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.nav{display:grid;place-items:center;flex:0 0 auto}
+.nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav:active{background:#2a4053}
+#address-wrap{height:40px;display:flex;align-items:center;gap:10px;flex:1;min-width:100px;border:1px solid #30445a;border-radius:11px;background:#0d1621;padding:0 13px;transition:border-color .16s ease,box-shadow .16s ease}
+#address-wrap:focus-within{border-color:#64bcae;box-shadow:0 0 0 3px #64bcae20}
+#lock{color:var(--accent);font-size:11px}
+#address{width:100%;border:0;outline:0;background:transparent;color:#f0f6fb;font-family:inherit;font-size:13px;font-weight:500;line-height:1.4;user-select:text}
+#address::placeholder{color:#8194a8}
+#go{height:36px;padding:0 16px;border:1px solid #8de2d0;border-radius:9px;background:#a5eadb;color:#10251f;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:background .16s ease,transform .16s ease}
+#go:hover{background:#c0f5e9}
+#go:active{transform:translateY(1px)}
+#message{position:absolute;right:14px;top:48px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#a9c4d4;pointer-events:none}
+button:focus-visible,input:focus-visible{outline:2px solid #8ee7d6;outline-offset:2px}button:disabled{opacity:.42;cursor:default}#tabs,#toolbar{min-width:0}#tab-list{scrollbar-width:none}#tab-list::-webkit-scrollbar{display:none}.tab:focus-visible{outline:2px solid #8ee7d6;outline-offset:-3px}@media(max-width:760px){#toolbar{gap:5px;padding-left:8px;padding-right:8px}.nav{min-width:32px;height:34px}.nav.optional{display:none}#address-wrap{gap:7px;padding:0 9px}#go{padding:0 11px}}@media(max-width:520px){#toolbar{gap:4px}.nav{min-width:30px;width:30px}#address-wrap{min-width:72px}#go{display:none}.tab{min-width:92px;max-width:155px}}
+::selection{background:#347d79;color:#fff}
+#panel[hidden]{display:none}
+#panel{position:absolute;z-index:30;top:112px;right:12px;width:min(440px,calc(100vw - 24px));height:264px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #34485c;border-radius:13px;background:#111c29;color:var(--text);box-shadow:0 14px 34px #0009}
+#panel-head{height:48px;flex:0 0 48px;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-bottom:1px solid #2a3b4e}
+#panel-title{font-size:13px;font-weight:650;letter-spacing:.01em;margin:0;flex:1}
+#panel-actions{display:flex;align-items:center;gap:6px}
+.panel-action,.panel-close{height:29px;padding:0 10px;border:1px solid #354b60;border-radius:7px;background:#1a2a3b;color:#d3e0eb;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.panel-action:hover,.panel-close:hover{background:#263b50;color:#fff}
+.panel-action.primary{background:#a5eadb;color:#10251f;border-color:#a5eadb}
+.panel-action.primary:hover{background:#c0f5e9}
+.panel-close{width:29px;padding:0;display:grid;place-items:center}
+.panel-close svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+#panel-body{flex:1;min-height:0;overflow:auto;padding:7px 9px 10px;scrollbar-color:#40556b #111c29}
+.panel-row{display:flex;align-items:center;gap:9px;min-height:48px;padding:6px 7px;border-bottom:1px solid #243548}
+.panel-row:last-child{border-bottom:0}
+.panel-row-main{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:2px;padding:2px 4px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.panel-row-main:hover .panel-row-title{color:var(--accent-strong)}
+.panel-row-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+.panel-row-meta{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#9aafc2}
+.panel-row-action{height:28px;flex:0 0 auto;padding:0 9px;border:1px solid #344a60;border-radius:7px;background:#182838;color:#c6d6e4;font-family:inherit;font-size:10px;font-weight:600;cursor:pointer}
+.panel-row-action:hover{background:#263c50;color:#fff}
+.panel-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;color:#c8d7e4}
+.panel-empty strong{font-size:12px;font-weight:650}
+.panel-empty span{max-width:260px;color:#95aabd;font-size:11px}
+.panel-form{display:flex;flex-direction:column;gap:9px;padding:12px 8px}
+.panel-label{font-size:11px;color:#b8c9d8;font-weight:600}
+.panel-input{height:36px;width:100%;padding:0 11px;border:1px solid #354b60;border-radius:8px;background:#0c1621;color:#edf4fb;font-family:inherit;font-size:12px;font-weight:500;outline:none;user-select:text}
+.panel-input:focus{border-color:#64bcae;box-shadow:0 0 0 3px #64bcae20}
+.panel-form-help{font-size:10px;color:#91a6b9}
+.panel-form-actions{display:flex;gap:7px;align-items:center}
+.panel-search-row{display:flex;gap:7px;padding:12px 8px}
+.panel-search-row .panel-input{flex:1}
+.start-layout{padding:14px 16px 18px;display:flex;flex-direction:column;gap:13px}
+.start-intro{display:flex;flex-direction:column;gap:3px}
+.start-brand{font-size:20px;line-height:1.2;font-weight:720;letter-spacing:-.035em;color:#f0f7fc}
+.start-copy{font-size:11px;color:#9fb3c5}
+.start-form{display:flex;gap:8px}
+.start-form .panel-input{height:42px;font-size:13px}
+.start-form .panel-action{height:42px;padding:0 17px}
+.start-section{display:flex;flex-direction:column;gap:5px;min-width:0}
+.start-section-title{font-size:10px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;color:#90a8bb}
+.start-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.start-links .panel-row{min-width:0;min-height:42px;padding:4px 2px}
+.start-note{font-size:10px;color:#8ea4b8}
+#panel.start-panel{top:122px;left:50%;right:auto;transform:translateX(-50%);width:min(700px,calc(100vw - 28px));height:370px}
+@media(max-width:520px){#panel{right:6px;width:calc(100vw - 12px)}#panel-head{padding-left:11px}#panel.start-panel{left:6px;right:6px;transform:none;width:auto;height:370px}.start-links{grid-template-columns:1fr}.start-layout{padding:11px 12px}}
+
+/* The start surface owns the complete page area while retaining browser chrome. */
+#panel.start-panel{top:112px;left:0;right:0;transform:none;width:100%;height:calc(100vh - 112px);border:0;border-top:1px solid #26384b;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 0%,#172b3b 0%,#0b1018 62%)}
+#panel.start-panel #panel-head{max-width:900px;width:100%;margin:0 auto;border-bottom:0;padding:18px 24px 8px}
+#panel.start-panel #panel-body{width:100%;padding:34px 28px 56px;overflow:auto}
+#panel.start-panel .start-layout{width:min(760px,100%);margin:0 auto;padding:18px 0 48px;gap:22px}
+#panel.start-panel .start-brand{font-size:clamp(30px,5vw,46px);letter-spacing:-.055em}
+#panel.start-panel .start-copy{font-size:13px}
+#panel.start-panel .start-form .panel-input{height:52px;font-size:14px}
+#panel.start-panel .start-form .panel-action{height:52px;padding:0 24px}
+#panel.start-panel .start-section-title{font-size:11px}
+#panel.start-panel .start-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+#panel.start-panel .start-links .panel-row{min-height:54px;padding:8px 4px}
+#panel.start-panel .panel-row-title{font-size:13px}
+#panel.start-panel .panel-row-meta{font-size:11px}
+@media(max-width:600px){#panel.start-panel #panel-head{padding:12px 14px 4px}#panel.start-panel #panel-body{padding:22px 18px 40px}#panel.start-panel .start-layout{gap:18px}#panel.start-panel .start-links{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div id="tabs" role="tablist" aria-label="Browser tabs"><div id="tab-list"></div><button id="newtab" title="New tab" aria-label="New tab">+</button></div>
+<div id="toolbar">
+<button class="nav" id="back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button class="nav" id="forward" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button class="nav" id="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg></button><button class="nav" id="reload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg></button><button class="nav" id="stop" title="Stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+<div id="address-wrap"><span id="lock" role="img" aria-label="Connection status">●</span><input id="address" autocomplete="off" spellcheck="false" placeholder="Search or enter website address"><span id="message" role="status" aria-live="polite"></span></div>
+<button id="go">Go</button><button class="nav" id="bookmark" title="Bookmark" aria-label="Bookmark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg></button><button class="nav" id="bookmarks" title="Bookmarks" aria-label="Bookmarks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16l-7-4-7 4z"/><path d="M8 8h8M8 11h8"/></svg></button><button class="nav" id="history" title="History" aria-label="History"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="nav" id="downloads" title="Downloads" aria-label="Downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 19h14"/></svg></button><button class="nav" id="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.1 1.9-1.4-.5a8 8 0 0 1-1.6.9l-.3 1.5h-2.2l-.3-1.5a8 8 0 0 1-1.6-.9l-1.4.5-1.1-1.9 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.1-1.9 1.4.5a8 8 0 0 1 1.6-.9l.3-1.5h2.2l.3 1.5a8 8 0 0 1 1.6.9l1.4-.5 1.1 1.9-1.1.9a7 7 0 0 1 0 1.8z"/></svg></button>
+</div>
+<section id="panel" hidden role="dialog" aria-modal="false" aria-labelledby="panel-title">
+  <div id="panel-head">
+    <h2 id="panel-title">Bookmarks</h2>
+    <div id="panel-actions"></div>
+    <button class="panel-close" id="panel-close" title="Close panel" aria-label="Close panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div id="panel-body"></div>
+</section>
+<script>
+const invoke=window.__TAURI__.core.invoke,listen=window.__TAURI__.event.listen;
+let tabs=[],activeId="1",panelKind=null;
+const $=id=>document.getElementById(id);
+function active(){return tabs.find(t=>t.id===activeId)}
+function notify(s){$("message").textContent=s;setTimeout(()=>{if($("message").textContent===s)$("message").textContent=""},2600)}
+function sync(){const t=active();if(t){$("address").value=t.url;$("lock").textContent=t.url.startsWith("https:")?"●":"○";$("lock").style.color=t.url.startsWith("https:")?"#7ac7a0":"#e0b36e"}}
+function render(){ $("tab-list").replaceChildren();for(const t of tabs){const el=document.createElement("div");el.className="tab"+(t.id===activeId?" active":"");el.setAttribute("role","tab");el.setAttribute("aria-selected",String(t.id===activeId));el.tabIndex=t.id===activeId?0:-1;el.setAttribute("aria-label",t.title||t.url);const name=document.createElement("span");name.textContent=t.title||t.url;el.append(name);const x=document.createElement("button");x.className="close";x.textContent="×";x.title="Close tab";x.setAttribute("aria-label","Close "+(t.title||"tab"));x.onclick=async e=>{e.stopPropagation();try{tabs=await invoke("close_tab",{tabId:t.id});activeId=tabs.find(x=>x.active)?.id||tabs[0]?.id;render();sync()}catch(err){notify(String(err))}};el.append(x);el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();const i=tabs.findIndex(x=>x.id===t.id);const next=(i+(e.key==="ArrowRight"?1:tabs.length-1))%tabs.length;$("tab-list").children[next]?.focus()}};el.onclick=async()=>{try{tabs=await invoke("switch_tab",{tabId:t.id});activeId=t.id;render();sync()}catch(e){notify(String(e))}};$("tab-list").append(el)}}
+async function refresh(){tabs=await invoke("list_tabs");activeId=tabs.find(t=>t.active)?.id||tabs[0]?.id||"1";render();sync()}
+async function navigate(){const t=active();if(!t)return;try{await invoke("navigate",{tabId:t.id,address:$("address").value});closePanel();notify("Loading…")}catch(e){notify(String(e))}}
+async function navigateTo(address){const t=active();if(!t)return;try{$("address").value=address;await invoke("navigate",{tabId:t.id,address});await closePanel();notify("Loading…")}catch(e){notify(String(e))}}
+function actionButton(label,onClick,primary=false){const b=document.createElement("button");b.className="panel-action"+(primary?" primary":"");b.type="button";b.textContent=label;b.onclick=onClick;return b}
+function panelAction(label,onClick){$("panel-actions").append(actionButton(label,onClick))}
+function emptyState(title,detail){const wrap=document.createElement("div");wrap.className="panel-empty";const strong=document.createElement("strong");strong.textContent=title;const span=document.createElement("span");span.textContent=detail;wrap.append(strong,span);$("panel-body").append(wrap)}
+function panelRow(title,meta,onOpen,actionLabel,onAction,target=$("panel-body")){const row=document.createElement("div");row.className="panel-row";const main=document.createElement("button");main.type="button";main.className="panel-row-main";const name=document.createElement("span");name.className="panel-row-title";name.textContent=title;const info=document.createElement("span");info.className="panel-row-meta";info.textContent=meta;main.append(name,info);main.onclick=onOpen;row.append(main);if(actionLabel){const action=document.createElement("button");action.type="button";action.className="panel-row-action";action.textContent=actionLabel;action.onclick=onAction;row.append(action)}target.append(row)}
+function dateLabel(seconds){if(!seconds)return "Date unavailable";return new Date(seconds*1000).toLocaleString()}
+function basename(path){return String(path||"Download").split(/[\\/]/).pop()||"Download"}
+async function closePanel(){if(!$("panel").hidden){const wasFind=panelKind==="find";$("panel").classList.remove("start-panel");$("panel").hidden=true;$("panel-body").replaceChildren();$("panel-actions").replaceChildren();panelKind=null;if(wasFind&&active())invoke("clear_find",{tabId:activeId}).catch(()=>{});try{await invoke("set_chrome_panel",{mode:"normal"})}catch(e){notify(String(e))}}}
+async function openPanel(kind){if(panelKind===kind){await closePanel();return}panelKind=kind;try{await invoke("set_chrome_panel",{mode:kind==="start"?"start":"panel"});$("panel").classList.toggle("start-panel",kind==="start");$("panel").hidden=false;$("panel-close").focus();await renderPanel()}catch(e){$("panel").hidden=true;$("panel").classList.remove("start-panel");panelKind=null;notify(String(e))}}
+async function renderPanel(){const kind=panelKind;$("panel-body").replaceChildren();$("panel-body").className=kind==="start"?"start-layout":"";$("panel-actions").replaceChildren();const labels={bookmarks:"Bookmarks",history:"Browsing history",downloads:"Downloads",settings:"Settings",find:"Find on page",start:"New tab"};$("panel-title").textContent=labels[kind]||"RUSSER";
+if(kind==="start"){
+const intro=document.createElement("div");intro.className="start-intro";
+const brand=document.createElement("div");brand.className="start-brand";brand.textContent="RUSSER";
+const copy=document.createElement("div");copy.className="start-copy";copy.textContent="A calmer place to begin browsing.";
+intro.append(brand,copy);
+const form=document.createElement("form");form.className="start-form";
+const input=document.createElement("input");input.className="panel-input";input.type="text";input.placeholder="Enter a website address";input.setAttribute("aria-label","Website address");input.autocomplete="url";
+const open=document.createElement("button");open.className="panel-action primary";open.type="submit";open.textContent="Open";
+form.append(input,open);form.onsubmit=async e=>{e.preventDefault();const value=input.value.trim();if(!value)return;await navigateTo(value)};
+const note=document.createElement("div");note.className="start-note";note.textContent="RUSSER Search is being built. Website navigation is available; search will arrive with the native index.";
+const recent=document.createElement("div");recent.className="start-section";const recentTitle=document.createElement("div");recentTitle.className="start-section-title";recentTitle.textContent="Recently visited";const recentLinks=document.createElement("div");recentLinks.className="start-links";recent.append(recentTitle,recentLinks);
+const saved=document.createElement("div");saved.className="start-section";const savedTitle=document.createElement("div");savedTitle.className="start-section-title";savedTitle.textContent="Bookmarks";const savedLinks=document.createElement("div");savedLinks.className="start-links";saved.append(savedTitle,savedLinks);
+$("panel-body").append(intro,form,note,recent,saved);
+const history=await invoke("list_history");history.slice(0,4).forEach(item=>panelRow(item.title||item.url,item.url,()=>navigateTo(item.url),null,null,recentLinks));
+if(!history.length){const hint=document.createElement("div");hint.className="start-note";hint.textContent="Your recent pages will appear here.";recentLinks.append(hint)}
+const bookmarks=await invoke("list_bookmarks");bookmarks.slice(-4).reverse().forEach(item=>panelRow(item[1]||item[0],item[0],()=>navigateTo(item[0]),null,null,savedLinks));
+if(!bookmarks.length){const hint=document.createElement("div");hint.className="start-note";hint.textContent="Pages you save will appear here.";savedLinks.append(hint)}
+input.focus();return}
+if(kind==="bookmarks"){const items=await invoke("list_bookmarks");if(!items.length){emptyState("No bookmarks yet","Save a page with the star button and it will appear here.");return}items.slice().reverse().forEach(item=>{const url=item[0],title=item[1]||url;panelRow(title,url,()=>navigateTo(url),"Remove",async()=>{try{await invoke("remove_bookmark",{address:url});notify("Bookmark removed");await renderPanel()}catch(e){notify(String(e))}})});return}
+if(kind==="history"){panelAction("Clear history",async()=>{try{await invoke("clear_history");notify("History cleared");await renderPanel()}catch(e){notify(String(e))}});const items=await invoke("list_history");if(!items.length){emptyState("No browsing history","Pages you visit will appear here.");return}items.slice(0,100).forEach(item=>panelRow(item.title||item.url,item.url+" · "+dateLabel(item.visited_at),()=>navigateTo(item.url)));return}
+if(kind==="downloads"){panelAction("Open folder",async()=>{try{await invoke("open_downloads")}catch(e){notify(String(e))}});panelAction("Clear list",async()=>{try{await invoke("clear_downloads");notify("Download list cleared");await renderPanel()}catch(e){notify(String(e))}});const items=await invoke("list_downloads");if(!items.length){emptyState("No downloads yet","Completed and failed downloads will be listed here.");return}items.slice(0,100).forEach(item=>{const filename=basename(item.path);const status=item.success?"Completed":"Download failed";panelRow(filename,status+" · "+dateLabel(item.finished_at),()=>invoke("open_downloads").catch(e=>notify(String(e))),"Folder",async()=>{try{await invoke("open_downloads")}catch(e){notify(String(e))}})});return}
+if(kind==="settings"){const settings=await invoke("get_settings");const form=document.createElement("form");form.className="panel-form";const label=document.createElement("label");label.className="panel-label";label.textContent="Homepage";label.htmlFor="homepage-input";const input=document.createElement("input");input.id="homepage-input";input.className="panel-input";input.type="url";input.value=settings.home_page;input.placeholder="https://example.com";input.autocomplete="url";const help=document.createElement("div");help.className="panel-form-help";help.textContent="Used when you open a new tab or press Home.";const actions=document.createElement("div");actions.className="panel-form-actions";const save=document.createElement("button");save.className="panel-action primary";save.type="submit";save.textContent="Save homepage";const use=actionButton("Use current page",()=>{const tab=active();if(tab)input.value=tab.url});actions.append(save,use);form.append(label,input,help,actions);form.onsubmit=async e=>{e.preventDefault();try{await invoke("save_home_page",{address:input.value});notify("Homepage saved");await closePanel()}catch(err){notify(String(err))}};$("panel-body").append(form);input.focus();input.select();return}
+if(kind==="find"){const row=document.createElement("div");row.className="panel-search-row";const input=document.createElement("input");input.className="panel-input";input.id="find-input";input.placeholder="Find text on this page";input.setAttribute("aria-label","Find text on this page");const previous=actionButton("Previous",()=>findText(true));const next=actionButton("Next",()=>findText(false),true);row.append(input,previous,next);$("panel-body").append(row);input.addEventListener("keydown",e=>{if(e.key==="Enter")findText(e.shiftKey)});input.focus();return}}
+async function findText(backwards){const input=$("find-input");if(!input||!input.value.trim())return;try{await invoke("find_in_page",{tabId:activeId,query:input.value,backwards});notify("Finding text…")}catch(e){notify(String(e))}}
+$("go").onclick=navigate;$("address").onkeydown=e=>{if(e.key==="Enter")navigate()};$("address").setAttribute("aria-label","Address and search");$("address").onfocus=()=>$("address").select();
+$("newtab").onclick=async()=>{try{tabs=await invoke("create_tab",{address:null});activeId=tabs.find(t=>t.active)?.id||tabs[0]?.id;render();sync();await openPanel("start")}catch(e){notify(String(e))}};
+$("back").onclick=()=>active()&&invoke("go_back",{tabId:activeId});$("forward").onclick=()=>active()&&invoke("go_forward",{tabId:activeId});$("home").onclick=async()=>{try{const s=await invoke("get_settings");navigateTo(s.home_page)}catch(e){notify(String(e))}};$("reload").onclick=()=>active()&&invoke("reload_tab",{tabId:activeId});$("stop").onclick=()=>active()&&invoke("stop_tab",{tabId:activeId});
+$("bookmark").onclick=async()=>{const t=active();if(t)try{await invoke("save_bookmark",{address:t.url,title:t.title});notify("Bookmark saved")}catch(e){notify(String(e))}};
+$("bookmarks").onclick=()=>openPanel("bookmarks");$("history").onclick=()=>openPanel("history");$("downloads").onclick=()=>openPanel("downloads");$("settings").onclick=()=>openPanel("settings");$("panel-close").onclick=closePanel;
+window.russerFindInPage=()=>openPanel("find");
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panelKind){closePanel();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="l"){$("address").focus();e.preventDefault()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="t"){$("newtab").click();e.preventDefault()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="r"){e.preventDefault();$("reload").click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();window.russerFindInPage()}if(e.key==="Escape"&&active()){invoke("clear_find",{tabId:activeId}).catch(()=>{})}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"){e.preventDefault();$("bookmark").click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="h"){e.preventDefault();$("history").click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="j"){e.preventDefault();$("downloads").click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="w"){e.preventDefault();const t=active();if(t)$("tab-list").querySelector(".tab.active .close")?.click()}});
+listen("russer://loading",()=>notify("Loading…"));listen("russer://page-loaded",refresh);listen("russer://title-changed",refresh);listen("russer://download-finished",({payload})=>notify(payload?"Download complete":"Download failed"));
+refresh().catch(e=>notify(String(e)));
+</script></body></html>
